@@ -43,9 +43,22 @@ Inspected directly from GGUF v3 headers of `unsloth/Qwen4-35B-A3B-GGUF`:
 | Dense skeleton (attention, Gated DeltaNet, routers, norms, shared experts, output head, `ple_conv1d`) | `~1,540 MB` | Resident in RAM | `~1,540 MB` |
 | **Total Expected Resident Footprint** | **21.27 GB on UFS** | **Fits inside 2,388 MiB stock `MemAvailable`!** | **`~1.55 - 1.70 GB`** |
 
-## Strategy
+## Live `Qwen4-35B-A3B` (`UD-IQ1_S`, `21.27 GB`) Benchmark Sweep on Galaxy S8
 
-1. Cross-compile `BigMoeOnEdge` (`bmoe-cli`, `iobench`, `membench`) with Android NDK r27c targeting `arm64-v8a` / `android-28` (with multi-ISA backend modules so the ARMv8.0-A module activates cleanly on Exynos 8895).
-2. Benchmark raw uncached `O_DIRECT` UFS 2.1 throughput on the S8 with `iobench` to pick optimal `--io-threads` and block alignment.
-3. Smoke-test `bmoe-cli` on the S8 with a tiny synthetic MoE model (`make-tiny-moe.py`) to verify zero `SIGILL` crashes and clean streaming on API 28.
-4. Push `Qwen4-35B-A3B` `UD-IQ1_S` (`21.27 GB`) to `/data/local/tmp/models/` and bring up real on-device token generation (`--cache-mb 0 --row-stream -t 4 --io-threads 4`), then tune speed/quality (`--drop-cold-experts`, `--n-expert-used`, CPU core pinning, and optional upgrade to `UD-IQ2_XXS`).
+All runs executed via ADB on stock non-root `SM-G950F` (Android 9 / API 28, Exynos 8895, 4 GB RAM, internal UFS 2.1) using our custom `armv8-a` `BigMoeOnEdge v0.56.0` build with `--moe-stream --overlap --row-stream --row-stream-mb 16`.
+
+| Configuration | Tokens | Ctx | Decode (`tok/s`) | Prefill (`tok/s`) | RSS (`MiB`) | Swap (`MiB`) | Major Faults/tok | Notes |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| **`dense=anon, t=4, io=4, cache=0` (Winner)** | 48 | 512 | **`1.197`** | `2.7` | `1,161` | `530` | `17.94` | Peak lossless speed, `0.082 s/tok` I/O stall |
+| **`dense=anon, t=4, io=4, cache=0` (Sustained 128-tok coding)** | 128 | 1024 | **`1.064`** | **`3.0`** | `1,698` | **`0.0`** | **`11.99`** | Streamed `28.0 GiB` @ `788.9 MiB/s`, `38.4°C` battery, clean Python output |
+| `dense=anon, t=4, io=6, cache=0` | 48 | 512 | `1.187` | `2.7` | `1,178` | `511` | `17.98` | Virtually identical to `io=4` |
+| `dense=warm, t=4, io=4, cache=0` | 48 | 512 | `1.081` | `2.5` | `1,331` | `131` | `16.77` | Clean low-swap alternative |
+| `dense=mmap, t=4, io=4, cache=0` (Cold first run) | 48 | 512 | `1.052` | `2.1` | `1,041` | **`0.0`** | `164.73` | Cold page cache, `2,201 MiB` still available |
+| `dense=mmap, t=6, io=4, cache=0` | 48 | 512 | `0.906` | `2.7` | `1,687` | `0.0` | `14.42` | 6 threads spill onto A53 little cores (straggler penalty) |
+| `dense=warm, t=4, io=4, cache=400 --force-cache` | 48 | 512 | `0.169` | `2.5` | `1,525` | `162` | `702.25` | Triggers Android reclaim & `cache brake` (`400 -> 220 MiB`); **do not cache experts on 4 GB RAM** |
+
+### Why It Works on 4 GB RAM
+1. **Zero expert cache (`--cache-mb 0`):** UFS 2.1 `O_DIRECT` streams `224.25 MiB/token` at **`761–789 MiB/s`** across 4 lanes and overlaps 92% of flash I/O behind ARMv8.0-A compute (`0.080 s/token` stall), avoiding Android `kswapd`/direct-reclaim thrashing entirely.
+2. **Row-streamed token embeddings (`--row-stream --row-stream-mb 16`):** Keeps the `273 MiB` `token_embd` table out of RAM (`0.8 MiB` resident).
+3. **Sparse `mmap` for the 20B engram (`per_layer_token_embd`, `10.99 GiB`):** Left `mmap`'d with `MADV_RANDOM`, incurring only `~12–18` major page faults per token.
+4. **Compact hybrid state:** Qwen4's 3:1 Gated DeltaNet + sparse attention requires only `5.31 MiB` KV + `63.09 MiB` recurrent state at `c=512` (`~148 MiB` compute buffer).
