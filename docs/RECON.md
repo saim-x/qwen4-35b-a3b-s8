@@ -13,7 +13,17 @@ Captured via ADB on stock non-root Samsung Android 9 (`SDK 28`) on 2026-12-14.
 | Kernel | Linux `4.4.111` `aarch64` | Predates `io_uring`; flash streaming uses multi-threaded `pread()` / `O_DIRECT` + `mmap` |
 | Android / Root | Android 9 (`API 28`), non-root stock (`verifiedboot=green`) | `/data/local/tmp` supports native ARM64 execution (`EXEC_OK`), `Max address space = unlimited`, `overcommit_memory = 1` |
 | RAM | `3,768,036 kB` (`3.59 GiB`) total | `2,093 MiB` available idle; **`2,388 MiB` (`2.33 GiB`) available** after trimming idle background apps via `am kill-all` + `am force-stop`, plus `1,600 MiB` free zRAM swap |
-| Internal Storage | `54 GB` UFS 2.1 (`45 GB` free on `/data`) | Sequential buffered write measured at `435 MB/s` (`256 MiB` test); fits ~21.3 GB `UD-IQ1_S` or ~23.4 GB `UD-IQ2_XXS` directly on internal UFS |
+| Internal Storage | `54 GB` UFS 2.1 (`45 GB` free on `/data`) | Sequential buffered write `435 MB/s`; real uncached `O_DIRECT` random expert read (`600 KiB` scatter=3): **`813.0 MiB/s` idle (4 lanes)** and **`596.4 - 665.0 MiB/s` under 4-thread CPU load** |
+
+## Measured S8 Engine & Hardware Benchmarks (`BigMoeOnEdge v0.56.0`, API 28, `armv8-a`)
+
+- **Memory bandwidth (`bmoe-membench`, 512 MiB anon, 1 thread):** `10,110.7 MiB/s` peak (`8,965.9 MiB/s` mean).
+- **Uncached UFS 2.1 `O_DIRECT` (`bmoe-iobench`, `600 KiB` slice `scatter=3` matching `UD-IQ1_S` expert gate+up+down):**
+  - Idle CPU: 1 lane `303.8 MiB/s`, 2 lanes `597.5 MiB/s`, **4 lanes `813.0 MiB/s` (`0.96 ms` lat)**, 8 lanes `811.0 MiB/s`.
+  - Under 4-thread CPU compute load: 2 lanes `369.6 MiB/s`, **4 lanes `596.4 MiB/s`**, **8 lanes `665.0 MiB/s`**.
+- **Core scheduling (`tiny-moe.gguf`, `--moe-stream --overlap --cache-mb 0 --row-stream -t 4 --io-threads 4`):**
+  - Unpinned HMP scheduling (`1.600 tok/s`) outperformed `taskset f0` (`1.107 tok/s`) by **45%**, because letting Linux place the 4 I/O threads on `cpu0-3` (A53) avoids starving the 4 compute threads on `cpu4-7` (M2).
+  - Resident vs `--moe-stream --cache-mb 0 --row-stream` produced **byte-identical output** with `o_direct=1` and `0.00` major faults/token.
 
 ## Qwen4-35B-A3B (`qwen4exp`) Footprint Analysis
 
