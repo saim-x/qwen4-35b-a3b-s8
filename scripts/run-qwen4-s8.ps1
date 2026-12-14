@@ -8,7 +8,7 @@ param(
     [int]$Threads = 4,
     [int]$IoThreads = 4,
     [ValidateSet("mmap", "warm", "anon", "pinned")]
-    [string]$DenseWeights = "mmap",
+    [string]$DenseWeights = "anon",
     [int]$CacheMb = 0,
     [int]$RowStreamMb = 16,
     [int]$NExpertUsed = 0,
