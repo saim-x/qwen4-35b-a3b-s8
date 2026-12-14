@@ -20,7 +20,7 @@ foreach ($f in $files) {
     & aria2c -c -x 16 -s 16 -k 8M --file-allocation=none `
         --max-tries=0 --retry-wait=5 `
         --console-log-level=notice --summary-interval=30 `
-        -d $outDir -o $f "$baseUrl/$f?download=true"
+        -d $outDir -o $f "$baseUrl/${f}?download=true"
     if ($LASTEXITCODE -ne 0) { throw "Download failed for $f (exit $LASTEXITCODE)" }
 }
 
