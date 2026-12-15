@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0d0f">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0c0d0f">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Qwen4-35B · Galaxy S8</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Frosted Smoked-Glass Topbar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-name">Qwen4 · S8</span>
+        <span class="model-chip" id="model-chip">35B-A3B · 1.5-bit</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="status-pill status-neutral" id="status-pill" role="status" aria-live="polite">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">Connecting</span>
+        </div>
+
+        <button class="icon-pill" id="btn-xray" type="button" aria-expanded="false" aria-controls="xray-panel" title="Live hardware telemetry">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span class="icon-pill-label">Telemetry</span>
+        </button>
+
+        <button class="icon-btn" id="btn-new-chat" type="button" title="New conversation" aria-label="New conversation">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14"/>
+            <path d="M5 12h14"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Inset Matte Obsidian Workspace -->
+    <main class="workspace-well">
+      <div class="workspace-canvas">
+        <!-- Always-Visible Compact Live Telemetry Strip -->
+        <button class="telemetry-strip" id="telemetry-strip" type="button" aria-expanded="false" aria-controls="xray-panel">
+          <div class="metric-cell">
+            <span class="metric-label">Decode</span>
+            <span class="metric-value tabular" id="m-tps">— tok/s</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">UFS stream</span>
+            <span class="metric-value tabular" id="m-flash">0.0 GiB</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">RAM (4 GB)</span>
+            <span class="metric-value tabular" id="m-ram">— / 3.6G</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">SoC / Stall</span>
+            <span class="metric-value tabular" id="m-temp">—</span>
+          </div>
+          <span class="strip-chevron" id="strip-chevron" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </span>
+        </button>
+
+        <!-- Expandable Live Hardware X-Ray Panel (for live demos!) -->
+        <section class="xray-panel" id="xray-panel" hidden>
+          <div class="xray-grid">
+            <div class="xray-card">
+              <div class="xray-card-head">
+                <span class="xray-title">Token speed trace</span>
+                <span class="xray-meta tabular" id="x-step-meta">Idle</span>
+              </div>
+              <canvas id="sparkline" class="sparkline" width="320" height="58" aria-label="Live tokens per second chart"></canvas>
+              <div class="xray-subrow">
+                <span>Prefill <strong class="tabular" id="x-prefill">—</strong></span>
+                <span>Avg <strong class="tabular" id="x-avg-tps">—</strong></span>
+                <span>Engram faults <strong class="tabular" id="x-majflt">—</strong></span>
+              </div>
+            </div>
+
+            <div class="xray-card">
+              <div class="xray-card-head">
+                <span class="xray-title">Compute vs flash overlap</span>
+                <span class="xray-meta tabular" id="x-overlap-pct">O_DIRECT · 4 lanes</span>
+              </div>
+              <div class="overlap-track" aria-hidden="true">
+                <div class="overlap-compute" id="bar-compute"></div>
+                <div class="overlap-stall" id="bar-stall"></div>
+              </div>
+              <div class="xray-subrow">
+                <span class="legend-item"><i class="dot dot-emerald"></i>Compute <strong class="tabular" id="x-compute-ms">—</strong></span>
+                <span class="legend-item"><i class="dot dot-amber"></i>I/O stall <strong class="tabular" id="x-stall-ms">—</strong></span>
+                <span class="legend-item"><i class="dot dot-blue"></i>Read <strong class="tabular" id="x-read-tok">—</strong></span>
+              </div>
+            </div>
+
+            <div class="xray-card xray-card-wide">
+              <div class="xray-card-head">
+                <span class="xray-title">How 35B + 20B fits in 4 GB RAM</span>
+                <span class="xray-meta tabular" id="x-hw-meta">SM-G950F · Exynos 8895 · ARMv8.0</span>
+              </div>
+              <div class="ram-bar-track" aria-hidden="true">
+                <div class="ram-bar-fill" id="bar-ram"></div>
+              </div>
+              <div class="arch-pills">
+                <span class="arch-pill"><strong>21.27 GB</strong> on UFS 2.1</span>
+                <span class="arch-pill"><strong>7.85 GB</strong> experts streamed</span>
+                <span class="arch-pill"><strong>11.52 GB</strong> engram mmap</span>
+                <span class="arch-pill"><strong>1.50 GB</strong> skeleton in RAM</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Scrollable Chat Feed -->
+        <div class="chat-scroll" id="chat-scroll">
+          <div class="empty-state" id="empty-state">
+            <div class="hero-badge">
+              <span class="hero-badge-dot"></span>
+              <span>On-device 35B MoE · Stock Android 9</span>
+            </div>
+            <h1 class="empty-title">Qwen4-35B-A3B on Galaxy S8</h1>
+            <p class="empty-sub">
+              256 experts (8 active per token) + 20B engram table streaming straight from internal UFS 2.1 flash inside 4 GB RAM. Zero cloud, zero root.
+            </p>
+
+            <div class="demo-prompts" id="demo-prompts">
+              <button class="prompt-card" type="button" data-prompt="In three crisp sentences, explain how a 35-billion-parameter Mixture-of-Experts model can run inside a 2017 phone with only 4 GB of RAM.">
+                <span class="prompt-title">Explain how this works</span>
+                <span class="prompt-desc">3-sentence crowd-friendly breakdown of flash-streamed MoE</span>
+              </button>
+              <button class="prompt-card" type="button" data-prompt="Write a clean Python function for a prime sieve up to n and state its time complexity in one sentence.">
+                <span class="prompt-title">Write a Python prime sieve</span>
+                <span class="prompt-desc">Live code generation + complexity analysis on Exynos 8895</span>
+              </button>
+              <button class="prompt-card" type="button" data-prompt="A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost? Show the algebra briefly.">
+                <span class="prompt-title">Classic logic puzzle</span>
+                <span class="prompt-desc">Test 1.5-bit reasoning accuracy against the $0.10 trap</span>
+              </button>
+              <button class="prompt-card" type="button" data-prompt="List 3 architectural differences between a 2017 Exynos 8895 (ARMv8.0-A) and modern smartphone SoCs for local AI inference.">
+                <span class="prompt-title">Exynos 8895 vs modern AI chips</span>
+                <span class="prompt-desc">Ask the 2017 phone to analyze its own silicon</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="messages" id="messages" aria-live="polite"></div>
+        </div>
+
+        <!-- Floating Bottom-Center Smoked-Glass Composer Dock -->
+        <div class="dock-wrap">
+          <form class="composer-dock" id="composer-form" autocomplete="off">
+            <textarea
+              id="prompt-input"
+              class="composer-input"
+              rows="1"
+              placeholder="Ask Qwen4-35B running on your S8..."
+              enterkeyhint="send"
+              aria-label="Message prompt"
+            ></textarea>
+            <div class="composer-footer">
+              <div class="composer-controls">
+                <button class="dock-chip" id="btn-think" type="button" aria-pressed="false" title="Toggle reasoning trace">
+                  <span class="chip-dot"></span>
+                  <span id="think-label">Think: Off</span>
+                </button>
+                <button class="dock-chip tabular" id="btn-budget" type="button" title="Cycle max generated tokens">
+                  <span id="budget-label">128 tok</span>
+                </button>
+              </div>
+              <div class="composer-right">
+                <span class="ctx-counter tabular" id="ctx-counter">0 msgs</span>
+                <button class="send-btn" id="btn-send" type="submit" aria-label="Send message">
+                  <svg class="icon-send" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="19" x2="12" y2="5"/>
+                    <polyline points="5 12 12 5 19 12"/>
+                  </svg>
+                  <svg class="icon-stop" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="5" y="5" width="14" height="14" rx="2.5"/>
+                  </svg>
+                  <span class="send-label" id="send-label">Send</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
