@@ -191,9 +191,10 @@
 
     if (info.model && typeof info.model === "object") {
       if (info.model.name) {
-        els.modelChip.textContent = info.model.name.replace(/Qwen4-35B-A3B-?/i, "35B-A3B · ") || "35B-A3B";
+        const m = info.model.name.match(/(UD-[A-Za-z0-9_]+|IQ[0-9]_[A-Za-z0-9]+|Q[0-9]_[A-Za-z0-9_]+)/);
+        els.modelChip.textContent = m ? "35B-A3B · " + m[1] : "35B-A3B";
       }
-      if (typeof info.model.rss_mib === "number") {
+      if (typeof info.model.rss_mib === "number" && info.model.rss_mib > 0) {
         updateRamDisplay(info.model.rss_mib);
       }
     }
@@ -201,6 +202,10 @@
     if (info.host && typeof info.host === "object") {
       const cores = info.host.cpu_threads || 8;
       els.xHwMeta.textContent = "SM-G950F · Exynos 8895 · " + cores + " cores · ARMv8.0";
+      if (els.mRam.textContent.startsWith("—") && typeof info.host.ram_total_mib === "number" && typeof info.host.ram_available_mib === "number") {
+        const usedMib = Math.max(0, info.host.ram_total_mib - info.host.ram_available_mib);
+        updateRamDisplay(usedMib);
+      }
     }
 
     if (info.generating || state.generating) {
