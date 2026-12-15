@@ -22,7 +22,7 @@
     <header class="topbar">
       <div class="brand-group">
         <span class="brand-name">Qwen4 · S8</span>
-        <span class="model-chip" id="model-chip">35B-A3B · 1.5-bit</span>
+        <span class="model-chip" id="model-chip">35B-A3B · S8-Turbo v3</span>
       </div>
 
       <div class="topbar-actions">
@@ -114,7 +114,7 @@
             <div class="xray-card">
               <div class="xray-card-head">
                 <span class="xray-title">Compute vs flash overlap</span>
-                <span class="xray-meta tabular" id="x-overlap-pct">O_DIRECT · 4 lanes</span>
+                <span class="xray-meta tabular" id="x-overlap-pct">O_DIRECT · 2 A53 lanes</span>
               </div>
               <div class="overlap-track" aria-hidden="true">
                 <div class="overlap-compute" id="bar-compute"></div>
@@ -130,16 +130,16 @@
             <div class="xray-card">
               <div class="xray-card-head">
                 <span class="xray-title">How 35B + 20B fits in 4 GB RAM</span>
-                <span class="xray-meta tabular" id="x-hw-meta">SM-G950F · Exynos 8895 · ARMv8.0</span>
+                <span class="xray-meta tabular" id="x-hw-meta">SM-G950F · Exynos 8895 · Mali-G71</span>
               </div>
               <div class="ram-bar-track" aria-hidden="true">
                 <div class="ram-bar-fill" id="bar-ram"></div>
               </div>
               <div class="arch-pills">
                 <span class="arch-pill"><strong>21.0 GB</strong> on UFS 2.1</span>
-                <span class="arch-pill"><strong>7.85 GB</strong> experts streamed</span>
-                <span class="arch-pill"><strong>11.52 GB</strong> engram mmap</span>
-                <span class="arch-pill"><strong>1.35 GB</strong> Q4_0 skeleton</span>
+                <span class="arch-pill"><strong>700 MiB</strong> hot-expert cache</span>
+                <span class="arch-pill"><strong>273 MiB</strong> Mali-G71 OpenCL</span>
+                <span class="arch-pill"><strong>4×M2 + 4×A53</strong> ARMv8.0 4×8</span>
               </div>
             </div>
           </div>
@@ -150,11 +150,11 @@
           <div class="empty-state" id="empty-state">
             <div class="hero-badge">
               <span class="hero-badge-dot"></span>
-              <span>On-device 35B MoE · Stock Android 9</span>
+              <span>On-device 35B MoE · v3 Hybrid CPU + Mali-G71</span>
             </div>
             <h1 class="empty-title">Qwen4-35B-A3B on Galaxy S8</h1>
             <p class="empty-sub">
-              256 experts (8 active per token) + 20B engram table streaming straight from internal UFS 2.1 flash inside 4 GB RAM. Zero cloud, zero root.
+              256 experts + 20B engram table on a 2017 Exynos 8895 (4 GB RAM): ARMv8.0 4×8 NEON repack, big.LITTLE 8-core barrier, fused DeltaNet, 700 MiB expert cache, and Mali-G71 OpenCL. Zero cloud, zero root.
             </p>
 
             <div class="demo-prompts" id="demo-prompts">
