@@ -2,7 +2,7 @@
 # Serves the Obsidian Glass mobile demo UI at http://127.0.0.1:8765 (on-device) and http://<S8-IP>:8765 (Wi-Fi)
 param(
     [string]$Quant = "UD-IQ1_S",
-    [int]$Port = 8765,
+    [int]$Port = 8787,
     [int]$Ctx = 1024,
     [int]$Threads = 4,
     [int]$IoThreads = 4,
