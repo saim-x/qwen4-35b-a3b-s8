@@ -3,11 +3,11 @@
 param(
     [string]$Quant = "UD-IQ1_S",
     [int]$Port = 8787,
-    [int]$Ctx = 1024,
+    [int]$Ctx = 512,
     [int]$Threads = 4,
     [int]$IoThreads = 4,
-    [ValidateSet("anon", "warm", "mmap")]
-    [string]$DenseWeights = "anon",
+    [ValidateSet("mmap", "warm", "anon")]
+    [string]$DenseWeights = "mmap",
     [switch]$OpenOnPhone = $true,
     [switch]$Stop
 )
