@@ -32,7 +32,7 @@ Invoke-Native "cmake configure" {
         -DBMOE_BACKEND_MODULES=OFF `
         -DBMOE_BUILD_CLI=ON `
         -DBMOE_BUILD_TOOLS=ON `
-        -DBMOE_BUILD_SERVER=OFF `
+        -DBMOE_BUILD_SERVER=ON `
         -DBMOE_BUILD_DESKTOP=OFF `
         -DBMOE_BUILD_TESTS=OFF `
         -DGGML_NATIVE=OFF `
@@ -45,7 +45,7 @@ Invoke-Native "cmake configure" {
 }
 
 Invoke-Native "cmake build" {
-    cmake --build $BuildDir --target bmoe-cli bmoe-iobench bmoe-membench -j
+    cmake --build $BuildDir --target bmoe-cli bmoe-server bmoe-iobench bmoe-membench -j
 }
 
 $stl = Join-Path $NdkDir "toolchains\llvm\prebuilt\windows-x86_64\sysroot\usr\lib\aarch64-linux-android\libc++_shared.so"
