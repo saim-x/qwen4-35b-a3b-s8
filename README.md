@@ -2,63 +2,60 @@
 
 # Qwen4-35B-A3B on a 2017 Samsung Galaxy S8 (4 GB RAM, Stock Non-Root Android 9)
 
-Running Alibaba's **35-billion-parameter** Mixture-of-Experts model (**`Qwen4-35B-A3B`**, plus its **20B-parameter n-gram engram table**, `21.27 GB` on disk as `unsloth/Qwen4-35B-A3B-GGUF` `UD-IQ1_S`) **100% locally on a stock, non-root 2017 Samsung Galaxy S8 (`SM-G950F`, Exynos 8895, 4 GB RAM, Android 9 / API 28)** — achieving **`1.06 – 1.20 tok/s` full 8-expert lossless decode with zero swap**.
+Running Alibaba's **35-billion-parameter** Mixture-of-Experts model (**`Qwen4-35B-A3B`** + **20B-parameter n-gram engram table**) **100% locally on a stock, non-root 2017 Samsung Galaxy S8 (`SM-G950F`, Exynos 8895, 4 GB RAM, Android 9 / API 28)** — with a custom ARMv8.0-A **`S8-Turbo`** model modification hitting **`1.34 tok/s` decode / `3.7 tok/s` prefill** and a native **Android Demo APK (`Qwen4 S8`)** streaming real-time hardware telemetry.
 
-## Measured Results (`SM-G950F`, Stock Android 9, Full 8/256 Experts)
+## Releases & Measured Speed Progression (`SM-G950F`, Stock Android 9)
 
-| Mode | Decode | Prefill | Resident RSS | Swap | Flash Read (`O_DIRECT`) |
-| :--- | ---: | ---: | ---: | ---: | :--- |
-| **`dense=anon, -t 4, --io-threads 4, --cache-mb 0` (48 tok)** | **`1.197 tok/s`** | `2.7 tok/s` | `1,161 MiB` | `530 MiB` | `224.25 MiB/tok` |
-| **`dense=anon, -t 4, --io-threads 4, --cache-mb 0` (128 tok, `c=1024`)** | **`1.064 tok/s`** | **`3.0 tok/s`** | `1,698 MiB` | **`0.0 MiB`** | `28.0 GiB` @ **`788.9 MiB/s`** (`0.080 s/tok` stall) |
-| `dense=warm, -t 4, --io-threads 4, --cache-mb 0` | `1.081 tok/s` | `2.5 tok/s` | `1,331 MiB` | `131 MiB` | `224.25 MiB/tok` |
-| `dense=mmap, -t 4, --io-threads 4, --cache-mb 0` (Cold first run) | `1.052 tok/s` | `2.1 tok/s` | `1,041 MiB` | **`0.0 MiB`** | `224.25 MiB/tok` |
+| Version / Model | Decode | Prefill | Dense RAM | Swap | I/O Stall | Notes |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| **`v2.0` `S8-Turbo` + LTO (`6 exp`, `anon`)** | **`1.339 tok/s`** | **`3.7 tok/s`** | **`1,274 MiB`** (`-222 MiB`) | **`0 MiB`** | **`47 ms`** | 489 dense matrices re-quantized to NEON `Q4_0`/`Q8_0`; default for native APK |
+| `v2.0` `S8-Turbo` (`8 exp` lossless, `anon`) | `1.231 tok/s` | `3.2 tok/s` | `1,274 MiB` | `0–232 MiB` | `75–80 ms` | Full 8-expert lossless with `-222 MiB` RAM savings |
+| `v1.0` `UD-IQ1_S` (`8 exp`, `anon`, `--ctx-checkpoints 0`) | `1.231 tok/s` | `3.5 tok/s` | `1,496 MiB` | `0 MiB` | `86 ms` | Tagged `v1.0-s8-baseline` |
+| `v1.0` `UD-IQ1_S` (`8 exp`, `mmap`, cold) | `1.052 tok/s` | `2.1 tok/s` | `1,496 MiB` | `0 MiB` | `77 ms` | First bring-up run |
 
-Full hardware recon, UFS 2.1 `O_DIRECT` benchmarks (`813 MiB/s` idle / `665 MiB/s` under CPU load), and ablation findings are in [docs/RECON.md](docs/RECON.md).
+Full hardware recon, UFS 2.1 `O_DIRECT` benchmarks (`813 MiB/s` idle), `--compute-trace` bottleneck analysis, and speculative decoding (`--ngram`, `--mtp`, DFlash) ablations are in [docs/RECON.md](docs/RECON.md).
 
-## How It Works
+## Native Android Demo App (`Qwen4 S8`)
 
-1. **Custom `android-28` / pure `armv8-a` build of `BigMoeOnEdge v0.56.0`:** Prebuilt APKs target API 29+ (`android_get_device_api_level` missing on Android 9) and many edge engines require ARMv8.2 `dotprod`. Exynos 8895 is pure ARMv8.0-A, so we cross-compile with Android NDK r27c (`-DANDROID_PLATFORM=android-28 -DGGML_CPU_ARM_ARCH=armv8-a`).
-2. **Zero expert cache (`--cache-mb 0`) + overlapped `O_DIRECT` streaming (`--moe-stream --overlap`):** On 4 GB RAM, even a `400 MiB` expert cache triggers Android direct reclaim (`0.169 tok/s`). With `--cache-mb 0`, the S8's UFS 2.1 streams `224.25 MiB/token` across 4 `O_DIRECT` lanes at **`761–789 MiB/s`** and hides 92% of flash latency behind ARMv8.0-A compute (`0.080 s/token` stall).
-3. **Row-streamed embeddings (`--row-stream --row-stream-mb 16`):** Keeps the `273 MiB` `token_embd` table out of RAM (`0.8 MiB` resident).
-4. **Sparse `mmap` for the `10.99 GiB` 20B engram table (`per_layer_token_embd`):** Left mapped with `MADV_RANDOM` (~`12–18` major page faults/token).
-5. **Stock non-root RAM trim:** `scripts/s8-trim-ram.ps1` stops idle background apps (`am kill-all` + `am force-stop`), freeing `~2.33 GiB` RAM cleanly with no bootloader unlock or root needed.
+A lightweight (`16.5 KB` signed) native Android APK (`com.qwen4.s8demo`) built cleanly with OpenJDK 17 + Android SDK Build-Tools 34 (zero Gradle overhead) that pairs with `bmoe-server` on the phone:
+- **Zero browser chrome:** Full-bleed dark `#0c0d0f` Obsidian Glass shell, keep-screen-on during demos, home-screen launcher icon, and offline self-hosted **Instrument Sans** + **DM Sans** fonts.
+- **Live 1 Hz Native Android Hardware Telemetry (`AndroidTelemetry` bridge + `/api/events` SSE):**
+  - Live **token speed (`tok/s`)** + Retina sparkline trace
+  - Live **CPU utilization (%)** + **Exynos M2 Big (`MHz`) & Cortex-A53 Little (`MHz`) live clocks**
+  - Live **temperature (`°C`)**, **battery %**, **4 GB phone RAM**, and **zRAM swap**
+  - Live **UFS 2.1 flash stream (`168 MiB/tok`, cumulative `GiB`)** + **Compute vs Flash Overlap bar (`97% compute · 3% I/O wait`)**
+  - Collapsible **Reasoning Trace** (`Think: Off / On`), token budget switcher (`64 / 128 / 256 / 512 tok`), 1-tap demo prompts, and instant Stop button.
 
-## Live On-Device Demo Chat UI (Phone Browser + Real-Time Hardware Telemetry)
-
-Run a standalone Obsidian Glass mobile chat interface directly on your Galaxy S8 (`bmoe-server` + offline `ui/` with self-hosted **Instrument Sans** & **DM Sans** fonts) showing live `tok/s` sparkline, `224 MiB/tok` UFS 2.1 flash streaming, 4 GB RAM gauge (`~1.77 / 3.6 GB`), and Compute-vs-Flash overlap while Qwen4-35B-A3B streams tokens in real time:
+## Quick Usage
 
 ```powershell
-# Start Qwen4-35B-A3B server on the S8 (port 8787) and auto-open in Chrome on the phone
+# Start S8-Turbo (6-expert, 1.34 tok/s) on your Galaxy S8 and open the native Qwen4 S8 app
 .\scripts\start-demo-s8.ps1
 
-# Stop the background server when done
+# Optional: run full 8-expert lossless mode instead
+.\scripts\start-demo-s8.ps1 -Quant S8-Turbo -NExpertUsed 8
+
+# Stop the background engine when done
 .\scripts\start-demo-s8.ps1 -Stop
 ```
 
-- **On the Galaxy S8:** Open `http://127.0.0.1:8787` (tap **Chrome menu → Add to Home screen** for a fullscreen PWA demo — works even after unplugging USB or turning on Airplane Mode!)
-- **From any laptop/phone on the same Wi-Fi:** Open `http://<S8-IP>:8787`
+Once started, `bmoe-server` runs detached on the S8 — you can **unplug the USB cable** and even turn on **Airplane Mode** while demonstrating real-time 35B generation in the **`Qwen4 S8`** app!
 
-## CLI Usage (Phone Connected via USB)
-
-Everything is already compiled, deployed to `/data/local/tmp/bmoe`, and the `21.27 GB` model is on `/data/local/tmp/models/UD-IQ1_S/`.
+## Rebuilding Everything From Scratch
 
 ```powershell
-# Run a single CLI prompt immediately on the Galaxy S8
-.\scripts\run-qwen4-s8.ps1 -SkipPush -Tokens 128 -Ctx 1024 -Prompt "Your prompt here"
-```
-
-### Rebuilding / Redeploying From Scratch
-
-```powershell
-# 1. Cross-compile bmoe-cli, bmoe-iobench, bmoe-membench for S8 (API 28, armv8-a)
+# 1. Cross-compile LTO-tuned bmoe-cli + bmoe-server for S8 (API 28, armv8-a, -mtune=cortex-a72)
 .\scripts\build-s8-engine.ps1
 
-# 2. Strip & deploy binaries to /data/local/tmp/bmoe
+# 2. Build custom ARMv8.0-A S8-Turbo GGUF (re-quantizes 489 dense matrices, keeps 7.85 GB experts bit-exact)
+python .\scripts\make-s8-turbo-gguf.py
+
+# 3. Build & install native Android APK (Qwen4-S8-Demo.apk)
+.\scripts\build-apk.ps1 -Install
+
+# 4. Deploy stripped engine binaries + offline Obsidian Glass UI bundle
 .\scripts\deploy-s8.ps1
 
-# 3. Download Qwen4-35B-A3B UD-IQ1_S (21.27 GB, resumable aria2c)
-.\scripts\download-model.ps1 -Quant UD-IQ1_S
-
-# 4. Push model to S8 UFS 2.1, trim RAM, and run inference
-.\scripts\run-qwen4-s8.ps1 -Tokens 128 -Ctx 1024
+# 5. Launch live demo server + native app
+.\scripts\start-demo-s8.ps1
 ```
