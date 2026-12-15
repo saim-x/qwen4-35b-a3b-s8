@@ -26,13 +26,8 @@ Write-Host "=== Trimming background RAM on Galaxy S8 ==="
 
 $modelPath = "/data/local/tmp/models/$Quant/Qwen4-35B-A3B-$Quant-00001-of-00002.gguf"
 
-# Stop any existing server and launch detached so it survives USB unplug!
-$startScript = @"
-pkill -f bmoe-server 2>/dev/null || true
-sleep 1
-mkdir -p /data/local/tmp/bmoe/data /data/local/tmp/bmoe/routing
-rm -f /data/local/tmp/bmoe/server.log
-cat << 'EOF' > /data/local/tmp/bmoe/run_server.sh
+# Stop any existing server, push a pure-LF launcher script, and start detached so it survives USB unplug
+$runSh = @"
 #!/system/bin/sh
 export LD_LIBRARY_PATH=/data/local/tmp/bmoe
 export HOME=/data/local/tmp/bmoe
@@ -56,15 +51,14 @@ exec /data/local/tmp/bmoe/bmoe-server \
   --dense-weights $DenseWeights \
   --row-stream \
   --row-stream-mb 16
-EOF
-chmod 755 /data/local/tmp/bmoe/run_server.sh
-nohup /data/local/tmp/bmoe/run_server.sh >/data/local/tmp/bmoe/server.log 2>&1 </dev/null &
-echo "PID=$!"
 "@
+$tmpSh = Join-Path $env:TEMP "bmoe_run_server.sh"
+[System.IO.File]::WriteAllText($tmpSh, ($runSh -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
 
 Write-Host "=== Starting bmoe-server on Galaxy S8 (port $Port) ==="
-$startScriptLf = $startScript -replace "`r`n", "`n"
-adb shell $startScriptLf
+adb shell "pkill -f bmoe-server 2>/dev/null || true; mkdir -p /data/local/tmp/bmoe/data /data/local/tmp/bmoe/routing; rm -f /data/local/tmp/bmoe/server.log"
+adb push $tmpSh /data/local/tmp/bmoe/run_server.sh | Out-Null
+adb shell "chmod 755 /data/local/tmp/bmoe/run_server.sh && (nohup /data/local/tmp/bmoe/run_server.sh >/data/local/tmp/bmoe/server.log 2>&1 </dev/null &)"
 adb forward "tcp:$Port" "tcp:$Port" | Out-Null
 
 # Wait until Qwen4-35B-A3B is loaded and state == ready
