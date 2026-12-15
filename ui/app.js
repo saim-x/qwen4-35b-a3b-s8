@@ -19,7 +19,9 @@
     tpsHistory: [],
     lastSummary: null,
     activeAssistant: null,
-    stickToBottom: true
+    stickToBottom: true,
+    lastTempC: -1,
+    lastCpuPct: -1
   };
 
   const els = {
@@ -31,10 +33,18 @@
     telemetryStrip: document.getElementById("telemetry-strip"),
     xrayPanel: document.getElementById("xray-panel"),
     mTps: document.getElementById("m-tps"),
+    mCpu: document.getElementById("m-cpu"),
     mFlash: document.getElementById("m-flash"),
     mRam: document.getElementById("m-ram"),
-    mTemp: document.getElementById("m-temp"),
     xStepMeta: document.getElementById("x-step-meta"),
+    xTempMeta: document.getElementById("x-temp-meta"),
+    barCpu: document.getElementById("bar-cpu"),
+    xCpuLoad: document.getElementById("x-cpu-load"),
+    xBigMhz: document.getElementById("x-big-mhz"),
+    xLittleMhz: document.getElementById("x-little-mhz"),
+    xBatt: document.getElementById("x-batt"),
+    xSwap: document.getElementById("x-swap"),
+    xFreeRam: document.getElementById("x-free-ram"),
     xPrefill: document.getElementById("x-prefill"),
     xAvgTps: document.getElementById("x-avg-tps"),
     xMajflt: document.getElementById("x-majflt"),
@@ -268,11 +278,79 @@
       updateRamDisplay(ev.rss_mib);
     }
 
-    const temp = typeof ev.cpu_temp_c === "number" && ev.cpu_temp_c > 0 ? ev.cpu_temp_c.toFixed(0) + "°C" : null;
-    const stallStr = Number.isFinite(stall) ? stall.toFixed(0) + "ms" : "—";
-    els.mTemp.textContent = temp ? temp + " · " + stallStr : stallStr + " stall";
+    const occ = wall > 0 && typeof ev.cpu_ms === "number" ? Math.min(100, (ev.cpu_ms / (wall * 4)) * 100) : -1;
+    const temp = typeof ev.cpu_temp_c === "number" && ev.cpu_temp_c > 0 ? ev.cpu_temp_c : state.lastTempC;
+    if (temp > 0) state.lastTempC = temp;
+    if (occ >= 0) {
+      state.lastCpuPct = occ;
+      if (els.barCpu) els.barCpu.style.width = occ.toFixed(1) + "%";
+      if (els.xCpuLoad) els.xCpuLoad.textContent = occ.toFixed(0) + "% (4T)";
+    }
+    updateCpuTempCell();
 
     if (state.xrayOpen) drawSparkline();
+  }
+
+  function updateCpuTempCell() {
+    const c = state.lastCpuPct;
+    const t = state.lastTempC;
+    if (c >= 0 && t > 0) {
+      els.mCpu.textContent = c.toFixed(0) + "% · " + t.toFixed(1) + "°C";
+    } else if (t > 0) {
+      els.mCpu.textContent = t.toFixed(1) + "°C";
+    } else if (c >= 0) {
+      els.mCpu.textContent = c.toFixed(0) + "%";
+    }
+  }
+
+  function pollAndroidTelemetry() {
+    if (!window.AndroidTelemetry || typeof window.AndroidTelemetry.getSnapshot !== "function") return;
+    try {
+      const snap = JSON.parse(window.AndroidTelemetry.getSnapshot());
+      if (!snap || typeof snap !== "object") return;
+
+      const t = (typeof snap.cpu_temp_c === "number" && snap.cpu_temp_c > 0)
+        ? snap.cpu_temp_c
+        : ((typeof snap.battery_temp_c === "number" && snap.battery_temp_c > 0) ? snap.battery_temp_c : -1);
+      if (t > 0) {
+        state.lastTempC = t;
+        if (els.xTempMeta) {
+          const src = snap.cpu_temp_c > 0 ? "SoC" : "Batt";
+          els.xTempMeta.textContent = src + " " + t.toFixed(1) + "°C";
+        }
+      }
+
+      if (typeof snap.cpu_pct === "number" && snap.cpu_pct >= 0) {
+        state.lastCpuPct = snap.cpu_pct;
+        if (els.barCpu) els.barCpu.style.width = Math.min(100, snap.cpu_pct).toFixed(1) + "%";
+        if (els.xCpuLoad) {
+          const detail = (typeof snap.big_pct === "number" && snap.big_pct >= 0)
+            ? snap.cpu_pct.toFixed(0) + "% (M2 " + snap.big_pct.toFixed(0) + "%)"
+            : snap.cpu_pct.toFixed(0) + "%";
+          els.xCpuLoad.textContent = detail;
+        }
+      }
+
+      if (els.xBigMhz && typeof snap.big_mhz === "number" && snap.big_mhz > 0) {
+        els.xBigMhz.textContent = snap.big_mhz + " MHz";
+      }
+      if (els.xLittleMhz && typeof snap.little_mhz === "number" && snap.little_mhz > 0) {
+        els.xLittleMhz.textContent = snap.little_mhz + " MHz";
+      }
+      if (els.xBatt && typeof snap.battery_pct === "number") {
+        els.xBatt.textContent = snap.battery_pct + "%" + (snap.charging ? " chg" : "");
+      }
+      if (els.xSwap && typeof snap.swap_used_mib === "number") {
+        els.xSwap.textContent = snap.swap_used_mib + " MiB";
+      }
+      if (els.xFreeRam && typeof snap.ram_avail_mib === "number") {
+        els.xFreeRam.textContent = (snap.ram_avail_mib / 1024).toFixed(2) + " GiB";
+      }
+      if (typeof snap.ram_used_mib === "number" && snap.ram_used_mib > 0 && !state.generating) {
+        updateRamDisplay(snap.ram_used_mib);
+      }
+      updateCpuTempCell();
+    } catch (_) {}
   }
 
   function applyDoneEvent(sum) {
@@ -746,4 +824,6 @@
   updateMsgCounter();
   updateComposerButton();
   connectEvents();
+  pollAndroidTelemetry();
+  setInterval(pollAndroidTelemetry, 1000);
 })();
