@@ -42,6 +42,7 @@ exec /data/local/tmp/bmoe/bmoe-server \
   --models-dir /data/local/tmp/models \
   -m "$modelPath" \
   -c $Ctx \
+  --ctx-checkpoints 0 \
   -t $Threads \
   --moe-stream \
   --overlap \
