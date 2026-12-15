@@ -1,13 +1,14 @@
 # Start the live Qwen4-35B-A3B demo chat server directly on Galaxy S8 (SM-G950F)
 # Serves the Obsidian Glass mobile demo UI at http://127.0.0.1:8765 (on-device) and http://<S8-IP>:8765 (Wi-Fi)
 param(
-    [string]$Quant = "UD-IQ1_S",
+    [string]$Quant = "S8-Turbo",
     [int]$Port = 8787,
     [int]$Ctx = 512,
     [int]$Threads = 4,
     [int]$IoThreads = 4,
+    [int]$NExpertUsed = 6,
     [ValidateSet("mmap", "warm", "anon")]
-    [string]$DenseWeights = "mmap",
+    [string]$DenseWeights = "anon",
     [switch]$OpenOnPhone = $true,
     [switch]$Stop
 )
@@ -52,7 +53,7 @@ exec /data/local/tmp/bmoe/bmoe-server \
   --io-threads $IoThreads \
   --dense-weights $DenseWeights \
   --row-stream \
-  --row-stream-mb 16
+  --row-stream-mb 16$(if ($NExpertUsed -gt 0) { " \`n  --n-expert-used $NExpertUsed" })
 "@
 $tmpSh = Join-Path $env:TEMP "bmoe_run_server.sh"
 [System.IO.File]::WriteAllText($tmpSh, ($runSh -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
@@ -93,7 +94,12 @@ if (-not $ready) {
 $wifiIp = (adb shell "ip -4 addr show wlan0 2>/dev/null | grep -oE 'inet [0-9.]+' | cut -d' ' -f2").Trim()
 
 if ($OpenOnPhone) {
-    adb shell "am start -a android.intent.action.VIEW -d http://127.0.0.1:$Port" | Out-Null
+    $hasApp = (adb shell "pm list packages com.qwen4.s8demo 2>/dev/null").Trim()
+    if ($hasApp -match "com.qwen4.s8demo") {
+        adb shell "am start -n com.qwen4.s8demo/.MainActivity" | Out-Null
+    } else {
+        adb shell "am start -a android.intent.action.VIEW -d http://127.0.0.1:$Port" | Out-Null
+    }
 }
 
 Write-Host ""
