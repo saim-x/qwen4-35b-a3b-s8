@@ -123,14 +123,16 @@ body {
     var(--bg-root);
 }
 
-/* Mobile-native 100dvh app shell */
+/* Mobile-native viewport shell (works on both modern dvh and Android 9 Chrome) */
 .app-shell {
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
   width: 100%;
   overflow: hidden;
 }
