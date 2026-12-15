@@ -4,7 +4,7 @@ param(
     [string]$Quant = "S8-Turbo",
     [int]$Port = 8787,
     [int]$Ctx = 512,
-    [int]$Threads = 8,
+    [int]$Threads = 4,
     [int]$IoThreads = 2,
     [int]$CacheMb = 350,
     [double]$ExpertSubstitute = 0.15,
