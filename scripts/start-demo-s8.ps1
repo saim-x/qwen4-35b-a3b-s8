@@ -6,7 +6,7 @@ param(
     [int]$Ctx = 512,
     [int]$Threads = 8,
     [int]$IoThreads = 2,
-    [int]$CacheMb = 600,
+    [int]$CacheMb = 350,
     [double]$ExpertSubstitute = 0.15,
     [int]$NExpertUsed = 6,
     [ValidateSet("mmap", "warm", "anon")]
