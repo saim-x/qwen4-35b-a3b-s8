@@ -484,13 +484,20 @@ button, [role="button"], .chip {
 .dot-amber { background: #e5b552; }
 .dot-blue { background: #38bdf8; }
 
-.overlap-track, .ram-bar-track {
+.overlap-track, .ram-bar-track, .cpu-bar-track {
   display: flex;
   width: 100%;
   height: 8px;
   border-radius: 9999px;
   background: #232428;
   overflow: hidden;
+}
+
+.cpu-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #4cb26d);
+  transition: width 260ms ease-out;
 }
 
 .overlap-compute {
