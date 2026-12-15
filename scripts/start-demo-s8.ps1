@@ -63,7 +63,8 @@ echo "PID=$!"
 "@
 
 Write-Host "=== Starting bmoe-server on Galaxy S8 (port $Port) ==="
-adb shell $startScript
+$startScriptLf = $startScript -replace "`r`n", "`n"
+adb shell $startScriptLf
 adb forward "tcp:$Port" "tcp:$Port" | Out-Null
 
 # Wait until Qwen4-35B-A3B is loaded and state == ready
