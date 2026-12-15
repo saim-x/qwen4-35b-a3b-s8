@@ -1,0 +1,243 @@
+diff --git a/core/src/moe/dense_weights.cpp b/core/src/moe/dense_weights.cpp
+index 39d1c3b..0dd6e33 100644
+--- a/core/src/moe/dense_weights.cpp
++++ b/core/src/moe/dense_weights.cpp
+@@ -9,6 +9,8 @@
+ #include <algorithm>
+ #include <chrono>
+ #include <cstdio>
++#include <cstdlib>
++#include <cstring>
+ 
+ namespace bmoe {
+ 
+@@ -257,6 +259,29 @@ bool DenseWeights::read_anonymous() {
+     // and a run that stopped loading for it would be worse than one a little slower. From the
+     // first refusal on, the remaining tensors are ordinary buffers - the mode every other
+     // platform already runs in - and the amount is logged.
++    using repack_fn_t = bool (*)(struct ggml_tensor *, void *, const void *, size_t);
++    using mali_fn_t   = bool (*)(struct ggml_tensor *, const void *, size_t);
++    repack_fn_t try_repack = nullptr;
++    mali_fn_t   try_mali   = nullptr;
++    const char * repack_env = std::getenv("BMOE_DENSE_REPACK");
++    const char * mali_env   = std::getenv("BMOE_MALI");
++    uint64_t mali_min_bytes = 64ull << 20; // default: offload >=64 MiB Q4_0 (output.weight = 273 MiB) to Mali-G71
++    if (const char * mm = std::getenv("BMOE_MALI_MIN_MB"); mm && mm[0] != '\0') {
++        mali_min_bytes = (uint64_t) std::strtoull(mm, nullptr, 10) << 20;
++    }
++    if (ggml_backend_reg_t cpu_reg = ggml_backend_reg_by_name("CPU")) {
++        if (!(repack_env && repack_env[0] == '0')) {
++            try_repack = (repack_fn_t) ggml_backend_reg_get_proc_address(cpu_reg, "ggml_cpu_try_repack_dense_tensor");
++        }
++        if (!(mali_env && mali_env[0] == '0')) {
++            try_mali = (mali_fn_t) ggml_backend_reg_get_proc_address(cpu_reg, "ggml_cpu_try_mali_q4_tensor");
++        }
++    }
++    uint64_t repacked_bytes = 0;
++    size_t repacked_count = 0;
++    uint64_t mali_bytes = 0;
++    size_t mali_count = 0;
++
+     bool pinned = mode_ == DenseWeightsMode::Pinned;
+     const uint64_t chunk = 8ull << 20;
+     uint64_t total = 0;
+@@ -272,6 +297,41 @@ bool DenseWeights::read_anonymous() {
+         void * buf = nullptr;
+         pio::PinnedAlloc pa;
+         const size_t held = (size_t) d.size + pio::tensor_tail_slack(); // readable past the last block
++
++        // Mali-G71 OpenCL arm_dot_acc fast path for huge 2D Q4_0 tensors (e.g. output.weight 273 MiB):
++        // allocates ALLOC_HOST_PTR tiled GPU buffers instead of CPU anon RAM (zero extra RAM, 17.4 GiB/s!).
++        const bool want_mali = try_mali != nullptr &&
++            ggml_n_dims(d.tensor) == 2 &&
++            d.tensor->type == GGML_TYPE_Q4_0 &&
++            d.size >= mali_min_bytes &&
++            (d.tensor->ne[0] % 32 == 0) &&
++            std::strstr(d.tensor->name, "embd") == nullptr &&
++            std::strstr(d.tensor->name, "_exps.") == nullptr;
++        if (want_mali) {
++            void * raw_buf = pio::alloc_aligned(readers_[(size_t) d.file_idx]->buffer_align(), held);
++            if (raw_buf) {
++                for (uint64_t done = 0; done < d.size;) {
++                    const uint64_t n = std::min<uint64_t>(chunk, d.size - done);
++                    if (readers_[(size_t) d.file_idx]->read(0, (char *) raw_buf + done, d.file_off + done, n) < 0) {
++                        pio::aligned_free(raw_buf);
++                        return false;
++                    }
++                    done += n;
++                }
++                const bool ok_mali = try_mali(d.tensor, raw_buf, (size_t) d.size);
++                pio::aligned_free(raw_buf);
++                if (ok_mali) {
++                    mali_tensors_.push_back(d.tensor);
++                    for (ggml_tensor * alias : d.aliases) {
++                        alias->extra = d.tensor->extra;
++                    }
++                    mali_bytes += d.size;
++                    mali_count++;
++                    continue;
++                }
++            }
++        }
++
+         // A tensor larger than one buffer may be was never going to fit and says nothing about
+         // the store's total: it takes an ordinary buffer alone, and the tensors after it still pin.
+         // dt:open.stream.dense.pin-fit
+@@ -302,16 +362,61 @@ bool DenseWeights::read_anonymous() {
+         }
+         bases_.push_back(buf); // what the sensor probes, whichever allocator produced it
+         buf_sz_.push_back((size_t) d.size);
+-        for (uint64_t done = 0; done < d.size;) {
+-            const uint64_t n = std::min<uint64_t>(chunk, d.size - done);
+-            if (readers_[(size_t) d.file_idx]->read(0, (char *) buf + done, d.file_off + done, n) < 0) return false;
+-            done += n;
++
++        const bool want_repack = try_repack != nullptr &&
++            ggml_n_dims(d.tensor) == 2 &&
++            (d.tensor->type == GGML_TYPE_Q4_0 || d.tensor->type == GGML_TYPE_Q8_0) &&
++            (d.tensor->ne[1] % 4 == 0) &&
++            std::strstr(d.tensor->name, "embd") == nullptr &&
++            std::strstr(d.tensor->name, "_exps.") == nullptr &&
++            std::strstr(d.tensor->name, "conv") == nullptr;
++
++        bool did_repack = false;
++        bool filled = false;
++        if (want_repack) {
++            void * raw_buf = pio::alloc_aligned(readers_[(size_t) d.file_idx]->buffer_align(), held);
++            if (raw_buf) {
++                for (uint64_t done = 0; done < d.size;) {
++                    const uint64_t n = std::min<uint64_t>(chunk, d.size - done);
++                    if (readers_[(size_t) d.file_idx]->read(0, (char *) raw_buf + done, d.file_off + done, n) < 0) {
++                        pio::aligned_free(raw_buf);
++                        return false;
++                    }
++                    done += n;
++                }
++                if (try_repack(d.tensor, buf, raw_buf, (size_t) d.size)) {
++                    did_repack = true;
++                    repacked_bytes += d.size;
++                    repacked_count++;
++                } else {
++                    std::memcpy(buf, raw_buf, (size_t) d.size);
++                }
++                filled = true;
++                pio::aligned_free(raw_buf);
++            }
++        }
++        if (!filled) {
++            for (uint64_t done = 0; done < d.size;) {
++                const uint64_t n = std::min<uint64_t>(chunk, d.size - done);
++                if (readers_[(size_t) d.file_idx]->read(0, (char *) buf + done, d.file_off + done, n) < 0) return false;
++                done += n;
++            }
+         }
+         d.tensor->data = buf; // rebind the model weight onto its private copy
+-        for (ggml_tensor * alias : d.aliases)
++        for (ggml_tensor * alias : d.aliases) {
+             alias->data = buf; // and every twin over the same bytes, onto the same copy
++            if (did_repack) alias->extra = d.tensor->extra;
++        }
+         total += d.size;
+     }
++    if (mali_count > 0) {
++        log_printf(LogLevel::Info, "dense-mali — %llu MiB in %zu dense Q4_0 tensor(s) offloaded to Mali-G71 OpenCL (arm_dot_acc)",
++                   (unsigned long long) (mali_bytes >> 20), mali_count);
++    }
++    if (repacked_count > 0) {
++        log_printf(LogLevel::Info, "dense-repack — %llu MiB in %zu dense tensors repacked to ARMv8.0 4x8 NEON",
++                   (unsigned long long) (repacked_bytes >> 20), repacked_count);
++    }
+     if (pin_refused_bytes_)
+         log_printf(LogLevel::Info, "dense-weights=pinned — %llu MiB in %zu buffers, %llu MiB of it pinned",
+                    (unsigned long long) (total >> 20), buf_sz_.size(),
+@@ -491,6 +596,15 @@ void DenseWeights::sample_mmap(size_t page) {
+ void DenseWeights::shutdown() {
+     if (rows_) rows_->shutdown();
+     rows_.reset();
++    if (!mali_tensors_.empty()) {
++        using mali_free_fn_t = void (*)(struct ggml_tensor *);
++        if (ggml_backend_reg_t cpu_reg = ggml_backend_reg_by_name("CPU")) {
++            if (auto fn = (mali_free_fn_t) ggml_backend_reg_get_proc_address(cpu_reg, "ggml_cpu_free_mali_q4_tensor")) {
++                for (ggml_tensor * t : mali_tensors_) fn(t);
++            }
++        }
++        mali_tensors_.clear();
++    }
+     for (void * b : bufs_)
+         if (b) pio::aligned_free(b);
+     for (pio::PinnedAlloc & p : pinned_)
+diff --git a/core/src/moe/dense_weights.h b/core/src/moe/dense_weights.h
+index a3f22c5..0549084 100644
+--- a/core/src/moe/dense_weights.h
++++ b/core/src/moe/dense_weights.h
+@@ -153,6 +153,7 @@ private:
+     std::vector<void *> bufs_;
+     std::vector<pio::PinnedAlloc> pinned_;
+     std::vector<size_t> buf_sz_;
++    std::vector<ggml_tensor *> mali_tensors_;
+ 
+     // The dense byte ranges, and where the mapping holds each tensor's bytes, per shard (llama.cpp
+     // maps every shard of a split model). Spans are sorted by file offset.
+diff --git a/core/src/moe/expert_stream_io.cpp b/core/src/moe/expert_stream_io.cpp
+index d016fef..dff24d6 100644
+--- a/core/src/moe/expert_stream_io.cpp
++++ b/core/src/moe/expert_stream_io.cpp
+@@ -14,9 +14,14 @@
+ #include <chrono>
+ #include <cmath>
+ #include <cstdio>
++#include <cstdlib>
+ #include <cstring>
+ #include <thread>
+ #include <utility>
++#include <vector>
++#if defined(__linux__)
++#include <sched.h>
++#endif
+ 
+ namespace bmoe {
+ 
+@@ -114,6 +119,43 @@ void ExpertStreamSource::io_drain(int lane, uint64_t my_gen) {
+ }
+ 
+ void ExpertStreamSource::io_worker(int lane) {
++#if defined(__linux__)
++    const char * pin_env = std::getenv("BMOE_IO_PIN");
++    if (!(pin_env && pin_env[0] == '0')) {
++        std::vector<std::pair<long, int>> cpus;
++        for (int c = 0; c < 64; ++c) {
++            char p[128];
++            std::snprintf(p, sizeof(p), "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", c);
++            FILE * f = std::fopen(p, "r");
++            if (!f) {
++                if (c >= 8 && !cpus.empty()) break;
++                if (c >= 16 && cpus.empty()) break;
++                continue;
++            }
++            long freq = 0;
++            if (std::fscanf(f, "%ld", &freq) == 1 && freq > 0) cpus.push_back({freq, c});
++            std::fclose(f);
++        }
++        if (cpus.size() >= 4) {
++            // Sort lowest-frequency (little/efficiency) cores first so I/O lanes never preempt big compute cores.
++            std::sort(cpus.begin(), cpus.end(), [](const auto & a, const auto & b) {
++                if (a.first != b.first) return a.first < b.first;
++                return a.second < b.second;
++            });
++            const long min_freq = cpus.front().first;
++            std::vector<int> little;
++            for (const auto & kv : cpus) {
++                if (kv.first == min_freq) little.push_back(kv.second);
++            }
++            if (!little.empty() && little.size() < cpus.size()) {
++                cpu_set_t set;
++                CPU_ZERO(&set);
++                CPU_SET(little[(size_t) lane % little.size()], &set);
++                sched_setaffinity(0, sizeof(set), &set);
++            }
++        }
++    }
++#endif
+     uint64_t seen = 0;
+     for (;;) {
+         {
