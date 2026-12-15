@@ -398,6 +398,9 @@ button, [role="button"], .chip {
   background: #141517;
   border-bottom: 1px solid var(--border-panel);
   padding: 10px 12px 12px;
+  max-height: 52vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   flex-shrink: 0;
 }
 
