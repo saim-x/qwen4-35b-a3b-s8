@@ -57,16 +57,16 @@
             <span class="metric-value tabular" id="m-tps">— tok/s</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-label">UFS stream</span>
-            <span class="metric-value tabular" id="m-flash">0.0 GiB</span>
+            <span class="metric-label">CPU · Temp</span>
+            <span class="metric-value tabular" id="m-cpu">—</span>
           </div>
           <div class="metric-cell">
             <span class="metric-label">RAM (4 GB)</span>
             <span class="metric-value tabular" id="m-ram">— / 3.6G</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-label">SoC / Stall</span>
-            <span class="metric-value tabular" id="m-temp">—</span>
+            <span class="metric-label">UFS stream</span>
+            <span class="metric-value tabular" id="m-flash">0.0 GiB</span>
           </div>
           <span class="strip-chevron" id="strip-chevron" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -93,6 +93,26 @@
 
             <div class="xray-card">
               <div class="xray-card-head">
+                <span class="xray-title">Exynos 8895 silicon &amp; thermal</span>
+                <span class="xray-meta tabular" id="x-temp-meta">—</span>
+              </div>
+              <div class="cpu-bar-track" aria-hidden="true">
+                <div class="cpu-bar-fill" id="bar-cpu"></div>
+              </div>
+              <div class="xray-subrow">
+                <span>CPU load <strong class="tabular" id="x-cpu-load">—</strong></span>
+                <span>Big M2 <strong class="tabular" id="x-big-mhz">—</strong></span>
+                <span>A53 <strong class="tabular" id="x-little-mhz">—</strong></span>
+              </div>
+              <div class="xray-subrow">
+                <span>Battery <strong class="tabular" id="x-batt">—</strong></span>
+                <span>zRAM swap <strong class="tabular" id="x-swap">—</strong></span>
+                <span>Free RAM <strong class="tabular" id="x-free-ram">—</strong></span>
+              </div>
+            </div>
+
+            <div class="xray-card">
+              <div class="xray-card-head">
                 <span class="xray-title">Compute vs flash overlap</span>
                 <span class="xray-meta tabular" id="x-overlap-pct">O_DIRECT · 4 lanes</span>
               </div>
@@ -107,7 +127,7 @@
               </div>
             </div>
 
-            <div class="xray-card xray-card-wide">
+            <div class="xray-card">
               <div class="xray-card-head">
                 <span class="xray-title">How 35B + 20B fits in 4 GB RAM</span>
                 <span class="xray-meta tabular" id="x-hw-meta">SM-G950F · Exynos 8895 · ARMv8.0</span>
@@ -116,10 +136,10 @@
                 <div class="ram-bar-fill" id="bar-ram"></div>
               </div>
               <div class="arch-pills">
-                <span class="arch-pill"><strong>21.27 GB</strong> on UFS 2.1</span>
+                <span class="arch-pill"><strong>21.0 GB</strong> on UFS 2.1</span>
                 <span class="arch-pill"><strong>7.85 GB</strong> experts streamed</span>
                 <span class="arch-pill"><strong>11.52 GB</strong> engram mmap</span>
-                <span class="arch-pill"><strong>1.50 GB</strong> skeleton in RAM</span>
+                <span class="arch-pill"><strong>1.35 GB</strong> Q4_0 skeleton</span>
               </div>
             </div>
           </div>
