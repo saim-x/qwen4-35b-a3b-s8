@@ -1,9 +1,11 @@
-# Cross-compile BigMoeOnEdge (bmoe-cli, bmoe-iobench, bmoe-membench) for Galaxy S8 (SM-G950F)
+# Cross-compile BigMoeOnEdge v3 (bmoe-cli, bmoe-server, bmoe-iobench, bmoe-membench) for Galaxy S8 (SM-G950F)
 # Target: arm64-v8a, Android 9 (API 28), pure ARMv8.0-A (Exynos 8895 has no dotprod/fp16/i8mm)
+# Includes runtime-loaded Mali-G71 OpenCL (arm_dot_acc) accelerator with zero external GPU build dependencies.
 param(
     [string]$SrcDir   = "E:\qwen4-s8\src\BigMoeOnEdge",
     [string]$BuildDir = "E:\qwen4-s8\build-s8-api28",
-    [string]$NdkDir   = "E:\qwen4-s8\ndk\android-ndk-r27c"
+    [string]$NdkDir   = "E:\qwen4-s8\ndk\android-ndk-r27c",
+    [switch]$SkipPatches
 )
 $ErrorActionPreference = "Stop"
 
@@ -15,9 +17,39 @@ function Invoke-Native {
     if ($LASTEXITCODE -ne 0) { throw "$What failed (exit $LASTEXITCODE)" }
 }
 
+function Ensure-PatchApplied {
+    param([string]$RepoDir, [string]$PatchFile, [string]$Label)
+    if (-not (Test-Path $PatchFile)) { return }
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        git -C $RepoDir apply --check --reverse $PatchFile 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "Patch already applied ($Label): $(Split-Path -Leaf $PatchFile)"
+            return
+        }
+        git -C $RepoDir apply --check $PatchFile 2>$null | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Patch does not apply cleanly to $RepoDir : $PatchFile"
+        }
+        git -C $RepoDir apply $PatchFile
+        if ($LASTEXITCODE -ne 0) { throw "git apply failed for $PatchFile" }
+        Write-Host "Applied v3 patch ($Label): $(Split-Path -Leaf $PatchFile)"
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+}
+
 if (-not (Test-Path $NdkDir)) {
     throw "NDK directory not found: $NdkDir"
 }
+
+if (-not $SkipPatches) {
+    $patchDir = Join-Path (Split-Path -Parent $PSScriptRoot) "patches"
+    Ensure-PatchApplied -RepoDir $SrcDir -PatchFile (Join-Path $patchDir "01-bmoe-s8-v3.patch") -Label "BigMoeOnEdge"
+    Ensure-PatchApplied -RepoDir (Join-Path $SrcDir "third_party\llama.cpp") -PatchFile (Join-Path $patchDir "02-llama-s8-v3.patch") -Label "llama.cpp"
+}
+
 $toolchain = Join-Path $NdkDir "build\cmake\android.toolchain.cmake"
 Write-Host "Using NDK toolchain: $toolchain"
 
