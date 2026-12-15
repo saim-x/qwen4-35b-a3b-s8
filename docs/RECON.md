@@ -58,7 +58,24 @@ All runs executed via ADB on stock non-root `SM-G950F` (Android 9 / API 28, Exyn
 | `dense=warm, t=4, io=4, cache=400 --force-cache` | 48 | 512 | `0.169` | `2.5` | `1,525` | `162` | `702.25` | Triggers Android reclaim & `cache brake` (`400 -> 220 MiB`); **do not cache experts on 4 GB RAM** |
 
 ### Why It Works on 4 GB RAM
-1. **Zero expert cache (`--cache-mb 0`):** UFS 2.1 `O_DIRECT` streams `224.25 MiB/token` at **`761–789 MiB/s`** across 4 lanes and overlaps 92% of flash I/O behind ARMv8.0-A compute (`0.080 s/token` stall), avoiding Android `kswapd`/direct-reclaim thrashing entirely.
+1. **Zero expert cache (`--cache-mb 0`):** UFS 2.1 `O_DIRECT` streams `168–224 MiB/token` at **`761–801 MiB/s`** across 4 lanes and overlaps 92–97% of flash I/O behind ARMv8.0-A compute (`47–80 ms` stall), avoiding Android `kswapd`/direct-reclaim thrashing entirely.
 2. **Row-streamed token embeddings (`--row-stream --row-stream-mb 16`):** Keeps the `273 MiB` `token_embd` table out of RAM (`0.8 MiB` resident).
-3. **Sparse `mmap` for the 20B engram (`per_layer_token_embd`, `10.99 GiB`):** Left `mmap`'d with `MADV_RANDOM`, incurring only `~12–18` major page faults per token.
-4. **Compact hybrid state:** Qwen4's 3:1 Gated DeltaNet + sparse attention requires only `5.31 MiB` KV + `63.09 MiB` recurrent state at `c=512` (`~148 MiB` compute buffer).
+3. **Sparse `mmap` for the 20B engram (`per_layer_token_embd`, `10.99 GiB`):** Left `mmap`'d with `MADV_RANDOM`, incurring only `~10–17` major page faults per token.
+4. **Compact hybrid state + zero checkpoints (`--ctx-checkpoints 0`):** Disabling default context checkpoints saves `505 MiB` of anonymous RAM (`8 × 63.1 MiB`), while Qwen4's 3:1 Gated DeltaNet + sparse attention requires only `5.31 MiB` KV + `63.09 MiB` recurrent state at `c=512`.
+
+## V2 Speed, Model Modification & Speculative Decoding Experiments
+
+Tested on the same `SM-G950F` after profiling with `--compute-trace` (which revealed ~91% compute/RAM-bandwidth bottleneck, `84 MB` raw `F32` MoE routers, `71 MB` software-emulated `BF16`, `186 MB` `Q8_0` hyper-connections, and `274 MB` `Q5_K` dense matrices):
+
+| Experiment | Decode (`tok/s`) | Prefill (`tok/s`) | Dense RAM | Swap | I/O Stall | Verdict / Notes |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| **`S8-Turbo` + LTO (`6 exp`, `anon`) — V2 Winner** | **`1.339`** (**+27%**) | **`3.6–3.7`** (**+76%**) | **`1,274 MiB`** (`-222 MiB`) | **`0–150 MiB`** | **`47–51 ms`** | Best speed + RAM + accuracy (`$0.05` & factual QA clean); fits alongside native APK |
+| `S8-Turbo` (`8 exp` lossless, `anon`) | `1.231` | `3.2` | `1,274 MiB` | `0–232 MiB` | `75–80 ms` | Full 8-expert lossless with `-222 MiB` dense RAM |
+| `UD-IQ1_S` (`6 exp`, `anon`, `--ctx-checkpoints 0`) | `1.294` | `3.5` | `1,496 MiB` | `0 MiB` | `54 ms` | Strong speedup; `S8-Turbo` beats it on speed & `-222 MiB` RAM |
+| `UD-IQ1_S` (`8 exp`, `anon`, `--ctx-checkpoints 0`) | `1.231` | `3.5` | `1,496 MiB` | `0 MiB` | `86 ms` | Cool baseline record (`32.7°C` start) |
+| `UD-IQ1_S` (`5 exp`, `anon`) | `1.215` | `2.8` | `1,496 MiB` | `0 MiB` | `38 ms` | Slightly slower than 6-exp once warm; keep 6-exp for better quality |
+| `UD-IQ1_S` (`--route-ahead 1`, `8 / 6 exp`) | `1.196 / 1.203` | `2.9 / 1.0` | `1,496 MiB` | `0 MiB` | `66–106 ms` | Only 58% router agreement; hurt prefill — rejected |
+| `UD-IQ1_S` (`--ngram`, lossless) | `0.988` | `3.1` | `1,496 MiB` | `0 MiB` | `87 ms` | Only 10.8% steps drafted on general prose — rejected |
+| `UD-IQ1_S` (`--mtp`, 2B built-in head) | Swap-bound | — | `~3.0 GiB` | Full | — | 2B MTP head exceeds 4 GB RAM — rejected |
+| `UD-IQ1_S` (`--drafter dflash-Q4_K_M`, `229 MiB`) | Verify-bound | — | `~1.7 GiB` | Low | — | Batch verify widens 256-expert reads N× with 0 cache — rejected |
+| `UD-IQ1_S` (`--n-expert-used 4`) | `0.127` / slow | — | `1,496 MiB` | `0 MiB` | — | Pathological slowdown on `qwen4exp` at `k=4` — rejected |
