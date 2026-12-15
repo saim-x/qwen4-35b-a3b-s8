@@ -21,7 +21,8 @@
     activeAssistant: null,
     stickToBottom: true,
     lastTempC: -1,
-    lastCpuPct: -1
+    lastCpuPct: -1,
+    cpuThreads: 8
   };
 
   const els = {
@@ -201,8 +202,12 @@
 
     if (info.model && typeof info.model === "object") {
       if (info.model.name) {
-        const m = info.model.name.match(/(UD-[A-Za-z0-9_]+|IQ[0-9]_[A-Za-z0-9]+|Q[0-9]_[A-Za-z0-9_]+)/);
-        els.modelChip.textContent = m ? "35B-A3B · " + m[1] : "35B-A3B";
+        if (/S8-Turbo/i.test(info.model.name)) {
+          els.modelChip.textContent = "35B-A3B · S8-Turbo v3";
+        } else {
+          const m = info.model.name.match(/(UD-[A-Za-z0-9_]+|IQ[0-9]_[A-Za-z0-9]+|Q[0-9]_[A-Za-z0-9_]+)/);
+          els.modelChip.textContent = m ? "35B-A3B · " + m[1] : "35B-A3B";
+        }
       }
       if (typeof info.model.rss_mib === "number" && info.model.rss_mib > 0) {
         updateRamDisplay(info.model.rss_mib);
@@ -211,7 +216,8 @@
 
     if (info.host && typeof info.host === "object") {
       const cores = info.host.cpu_threads || 8;
-      els.xHwMeta.textContent = "SM-G950F · Exynos 8895 · " + cores + " cores · ARMv8.0";
+      state.cpuThreads = cores;
+      els.xHwMeta.textContent = "SM-G950F · Exynos 8895 (" + cores + "T) · Mali-G71";
       if (els.mRam.textContent.startsWith("—") && typeof info.host.ram_total_mib === "number" && typeof info.host.ram_available_mib === "number") {
         const usedMib = Math.max(0, info.host.ram_total_mib - info.host.ram_available_mib);
         updateRamDisplay(usedMib);
@@ -256,7 +262,7 @@
       els.mFlash.textContent = fmtGiB(state.sessionFlashMib);
       els.xAvgTps.textContent = avgTps.toFixed(2) + " tok/s";
       els.xStepMeta.textContent = "Token " + (ev.step || state.turnTokens) + (ev.steps ? " / " + ev.steps : "");
-      els.xReadTok.textContent = readMib > 0 ? readMib.toFixed(0) + " MiB/tok" : "0 MiB";
+      els.xReadTok.textContent = readMib > 0 ? (readMib < 10 ? readMib.toFixed(1) : readMib.toFixed(0)) + " MiB/tok" : "0 MiB (cached)";
       els.xComputeMs.textContent = comp.toFixed(0) + " ms";
       els.xStallMs.textContent = stall.toFixed(0) + " ms";
       els.xMajflt.textContent = String(ev.majflt ?? 0) + "/tok";
@@ -278,13 +284,13 @@
       updateRamDisplay(ev.rss_mib);
     }
 
-    const occ = wall > 0 && typeof ev.cpu_ms === "number" ? Math.min(100, (ev.cpu_ms / (wall * 4)) * 100) : -1;
+    const occ = wall > 0 && typeof ev.cpu_ms === "number" ? Math.min(100, (ev.cpu_ms / (wall * state.cpuThreads)) * 100) : -1;
     const temp = typeof ev.cpu_temp_c === "number" && ev.cpu_temp_c > 0 ? ev.cpu_temp_c : state.lastTempC;
     if (temp > 0) state.lastTempC = temp;
     if (occ >= 0) {
       state.lastCpuPct = occ;
       if (els.barCpu) els.barCpu.style.width = occ.toFixed(1) + "%";
-      if (els.xCpuLoad) els.xCpuLoad.textContent = occ.toFixed(0) + "% (4T)";
+      if (els.xCpuLoad) els.xCpuLoad.textContent = occ.toFixed(0) + "% (" + state.cpuThreads + "T)";
     }
     updateCpuTempCell();
 
