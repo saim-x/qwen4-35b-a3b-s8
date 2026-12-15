@@ -9,7 +9,7 @@ param(
     [int]$IoThreads = 2,
     [ValidateSet("mmap", "warm", "anon", "pinned")]
     [string]$DenseWeights = "anon",
-    [int]$CacheMb = 800,
+    [int]$CacheMb = 600,
     [double]$ExpertSubstitute = 0.15,
     [int]$RowStreamMb = 16,
     [int]$NExpertUsed = 6,
@@ -27,6 +27,7 @@ if ($Turbo) {
 }
 if ($Exact) {
     $ExpertSubstitute = 0
+    if ($IoThreads -eq 2) { $IoThreads = 4 }
 }
 
 $localDir = Join-Path $LocalModelRoot $Quant
