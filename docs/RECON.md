@@ -79,3 +79,53 @@ Tested on the same `SM-G950F` after profiling with `--compute-trace` (which reve
 | `UD-IQ1_S` (`--mtp`, 2B built-in head) | Swap-bound | — | `~3.0 GiB` | Full | — | 2B MTP head exceeds 4 GB RAM — rejected |
 | `UD-IQ1_S` (`--drafter dflash-Q4_K_M`, `229 MiB`) | Verify-bound | — | `~1.7 GiB` | Low | — | Batch verify widens 256-expert reads N× with 0 cache — rejected |
 | `UD-IQ1_S` (`--n-expert-used 4`) | `0.127` / slow | — | `1,496 MiB` | `0 MiB` | — | Pathological slowdown on `qwen4exp` at `k=4` — rejected |
+
+## V3.0 Runtime Architecture Overhaul (Hybrid Exynos 8895 + Mali-G71 OpenCL)
+
+Starting from `v2.0` (`1.339 tok/s` decode, `3.7 tok/s` prefill), we profiled every millisecond of decode and eliminated six stacked hardware and runtime bottlenecks via two reproducible patches ([patches/01-bmoe-s8-v3.patch](../patches/01-bmoe-s8-v3.patch) and [patches/02-llama-s8-v3.patch](../patches/02-llama-s8-v3.patch)):
+
+### Six Root-Cause Fixes Shipped in v3.0
+1. **Exynos 8895 Threadpool & Two-Tier big.LITTLE Barrier (`1,288×` on `tiny-moe`: `1.42 → 1,830 tok/s`):**
+   - Added a persistent `owned_threadpool` with big-core-first `cpuinfo_max_freq` pinning (`workers[0..3]` → Exynos M2 `cpu4..7`, `workers[4..7]` → Cortex-A53 `cpu0..3`), `sched_yield()` backoff after `65,536` spin iterations, `io_worker` pinning to little cores, and a two-tier big.LITTLE barrier (`GGML_CPU_BIGLITTLE`, `GGML_CPU_BL_MIN_KB=3072`) so little cores skip ~4,980 small ops and only join heavy `MUL_MAT_ID`, `GATED_DELTA_NET`, and `MUL_MAT >= 3 MiB` ops.
+2. **ARMv8.0-A `!DOTPROD` Dense `4×8` NEON Repacking (`99.6%` of Exynos M2 DRAM Ceiling):**
+   - `ggml_cpu_try_repack_dense_tensor()` repacks `475` dense `Q4_0`/`Q8_0` tensors (`1,268 MiB`) to ARMv8.0 `4×8` NEON at session open, with `nth * 8` dynamic work-stealing chunks.
+   - Measured `output.weight` (`272.8 MiB`) on 4× Exynos M2: **`10.46 GiB/s`** (`26.08 ms`) — **99.6%** of the Exynos M2 `10.5 GiB/s` DRAM read cap! All 555 dense `MUL_MAT`s (`1,275 MiB`) complete in `139.2 ms` (`9.15 GiB/s`).
+3. **Custom ARMv8.0-A `!DOTPROD` MoE & K-Quant Kernels + 2-Row Batching:**
+   - Rewrote `!__ARM_FEATURE_DOTPROD` NEON paths for `IQ1_S`, `IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `Q2_K`, and `Q3_K` using `vmull_s8`/`vmlal_high_s8`/`vpaddlq_s16` + `vmlaq_n_s32` vector accumulators (eliminating inner-loop NEON→GPR stalls), added 2-row batched `ggml_vec_dot_iq1_s_q8_K_2row` & `ggml_vec_dot_iq2_xxs_q8_K_2row`, and lowered `MUL_MAT_ID` `chunk_size` to `16`/`32`.
+4. **Fused Single-Pass NEON `GATED_DELTA_NET`:**
+   - Replaced the 5-pass + `memcpy` decode path (`480 MiB` state traffic across 30 recurrent layers) with a single-pass fused NEON kernel (`120 MiB` traffic) and 1-head work-stealing (`18.48 ms` cool → `14.72 ms` even when thermally halved to `1.17 GHz`).
+5. **Self-Contained Mali-G71 MP20 OpenCL `arm_dot_acc` Accelerator (`17.41 GiB/s`, `1.70×` Faster Than 4× Big CPU):**
+   - Upstream `ggml-opencl` cannot run on Galaxy S8 (`Mali-G71` lacks `cl_khr_subgroups`, allowlist rejects Mali, and Khronos ICD adds ELF symbol versions missing from `/vendor/lib64/libOpenCL.so`).
+   - Built a zero-build-dependency `mali_q4` backend directly into `repack.cpp` via `dlopen("/vendor/lib64/libOpenCL.so")`, using `cl_arm_integer_dot_product_accumulate_int8` (`arm_dot_acc`), tiled `[M/64][K_blocks][64]` `Q4_0` SoA layout in `CL_MEM_ALLOC_HOST_PTR`, non-blocking `clEnqueueWriteBuffer`, and direct `clEnqueueReadBuffer`.
+   - Microbenchmark on `output.weight` (`272.8 MiB`): **`15.31 ms` (`17.41 GiB/s`)** vs `26.08 ms` (`10.46 GiB/s`) on 4× repacked Exynos M2 (**1.70× faster**, **bit-exact**), and 4-token `q4_0_tiled_gemm4` hit `22.34 ms` (`5.59 ms/tok`).
+   - End-to-end A/B on S8 (`BMOE_MALI=1` vs `BMOE_MALI=0`): character-for-character identical output, **`3.414 tok/s` vs `3.308 tok/s`** (`-10.0 ms/tok`, `-93 ms` CPU-s/tok, `0.000 MiB` swap).
+6. **28× Flash I/O Reduction (`168 → 5.85 MiB/tok`) via `--row-stream` + Hot-Expert Cache + `--expert-substitute 0.15`:**
+   - Row-streaming `token_embd.weight` (`273 MiB`) leaves `1,100–1,250 MiB` `MemAvailable` at `session-ready`, unlocking `600–800 MiB` (CLI) / `350 MiB` (live Android APK) of hot-expert cache with `0.000 MiB` swap and `74–88%` hit rates.
+
+### V3.0 Measured Benchmark & `--ppl-step` Perplexity Matrix (`SM-G950F`, Stock Android 9)
+
+| Mode / Configuration | Start Temp | Decode (`tok/s`) | Prefill (`tok/s`) | Flash Read (`MiB/tok`) | Cache Hit | `--ppl-step` (113 tok) | Next-Tok Hit | Bat & Ball (`$0.05`) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| **`v3.0` Turbo CLI (`k=4, c=800, sub=0.15, t=8, MALI=1`)** | `34.2°C` | **`3.874`** (**`3.68×`** v1) | **`4.3`** | **`5.88`** (**`28×`** ↓) | `80.5%` | `3.4165` | `69.0%` | Pass (`$0.05`) |
+| `v3.0` Turbo CLI safe-RAM (`k=4, c=600, sub=0.15, t=8, MALI=1`) | `36.5°C` | **`3.553`** | **`4.2`** | `9.05` | `74.4%` | `3.4165` | `69.0%` | Pass (`$0.05`) |
+| **`v3.0` Quality CLI (`k=6, c=800, sub=0.15, t=8, MALI=1`)** | `33.6–35.1°C` | **`3.414–3.441`** (**`3.27×`** v1) | `3.1–3.4` | `8.71` | `74.5%` | **`2.6197`** | **`76.1%`** | Pass (`$0.05`) |
+| `v3.0` Quality CLI safe-RAM (`k=6, c=600, sub=0.15, t=8, MALI=1`) | `36.5°C` | **`3.172`** | `3.4` | `14.56` | `74.8%` | `2.6197` | `76.1%` | Pass (`$0.05`) |
+| `v3.0` Quality CLI CPU-only (`k=6, c=800, sub=0.15, t=8, MALI=0`) | `35.1°C` | `3.308` | `3.2` | `8.71` | `74.5%` | `2.6197` | `76.1%` | Pass (`$0.05`) |
+| `v3.0` Lossless exact (`k=8, c=800, sub=0, t=8, MALI=1`) | `36.6°C` | `1.476` | `2.9` | `77.74` | `56.8%` | **`2.2379`** | **`78.8%`** | Pass (`$0.05`) |
+| `v2.0` `S8-Turbo` (`k=6, c=0, t=4`) | `33°C` | `1.339` | `3.7` | `168.2` | `0%` | — | — | Pass (`$0.05`) |
+| `v1.0` `UD-IQ1_S` (`k=8, c=0, t=4, mmap`) | `32°C` | `1.052` | `2.1` | `224.0` | `0%` | `2.2379` | `78.8%` | Pass (`$0.05`) |
+
+### Hardware Speed-of-Light Physics & Rejected V3 Dead Ends
+- **Exynos 8895 LPDDR4X Physical Ceiling:** Every single decode token MUST read `1,002 MiB` of CPU dense weights (`attn_qkv_gate`, `ssm_out`, `attn_q/o`, `hc_*`, `shexp`) + `273 MiB` `output.weight` on Mali-G71. At `10.5 GiB/s` (CPU) + `17.41 GiB/s` (Mali-G71), **the dense-only bandwidth floor is `95.4 + 15.3 = 110.7 ms/tok` (`9.0 tok/s`)** before any MoE experts (`~114–171 MiB` `!DOTPROD`), 30 DeltaNet layers, attention, norms, or engram reads. A naive 10× speedup on single-token Qwen4-35B decode is physically bounded by 2017 LPDDR4X bandwidth unless dense weights are destroyed (which we tested and rejected below).
+- **Rejected Dead Ends (Measured & Discarded):**
+  - `S8-Turbo-v3-Q2K` (`Q2_K` on `attn_qkv_gate`/`ssm_out`/`hc_*`/`shexp`): saved `330 MiB` RAM, but degraded `--ppl-step` from `2.62 → 4.75` (`76.1% → 64.6%`), failed bat-and-ball (`$0.10`), and hallucinated prose.
+  - `--mtp --draft 2/3` speculative decoding on CPU: fit in RAM (`0 MiB` swap, `39–43%` acceptance), but dropped speed to `1.69–1.83 tok/s` because 4-token verify is `!DOTPROD` compute-bound (`731 ms/verify`) and widens routed experts `3.5×`.
+  - `BMOE_MALI_MIN_MB=12` (31 tensors on Mali-G71): slower (`3.13 vs 3.83 tok/s`) due to `~0.75 ms` sync `clFinish` overhead per dispatch.
+  - `clImportMemoryARM` zero-copy host import: ran at only `1.14 GiB/s` (`15×` slower than `CL_MEM_ALLOC_HOST_PTR`).
+  - `--expert-substitute 0.20` at `k=4`: hurt bat-and-ball first-pass reasoning (`$0.10` before self-correction); `0.15` preserves accuracy cleanly.
+
+### Real-Hardware Live Android APK Findings (`com.qwen4.s8demo` + `bmoe-server`)
+Testing on real Galaxy S8 hardware caught three critical production behaviors invisible in headless CLI benchmarks:
+1. **4 GB RAM Budget with Android WebView (`~220 MiB`):** Running `--cache-mb 600` alongside `com.qwen4.s8demo` pushed `MemAvailable` down to `380 MiB` and triggered Android `lmkd` to kill the foreground APK. Lowering `start-demo-s8.ps1` to **`--cache-mb 350`** keeps **`~600–650 MiB` `MemAvailable`** with zero `lmkd` kills while still achieving **`72–88%` cache hit rate**.
+2. **Disjoint Big/Little Core Scheduling for Live UI:** Running `t=8` inside `bmoe-server` pinned spinning compute threads onto `cpu0..3` where Android WebView, SurfaceFlinger, and `io_worker` run (`344,363` non-voluntary preemptions on `cpu0` alone → `3.6 s/tok` barrier stalls!). Switching `start-demo-s8.ps1` to **`-t 4` (dedicated Exynos M2 `cpu4..7`) + `--io-threads 2` (A53 `cpu0..1`)** eliminated preemption livelock completely (instant **`5.4×`** live-app rescue even at `40.7°C`, keeping UI silky smooth).
+3. **Samsung Thermal Throttling Cliff:** Above `~37–40°C` battery temperature, Samsung's thermal daemon throttles Exynos M2 from `2.31 GHz` down to `1.17–1.47 GHz` (`~2×` decode slowdown); for live stage demos, start on a cool phone (`<= 34°C`).
