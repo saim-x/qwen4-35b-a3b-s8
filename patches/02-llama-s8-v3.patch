@@ -1,0 +1,1764 @@
+diff --git a/ggml/src/ggml-cpu/arch/arm/quants.c b/ggml/src/ggml-cpu/arch/arm/quants.c
+index 4df806c..d577960 100644
+--- a/ggml/src/ggml-cpu/arch/arm/quants.c
++++ b/ggml/src/ggml-cpu/arch/arm/quants.c
+@@ -2177,6 +2177,7 @@ void ggml_vec_dot_q2_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const voi
+     const uint8x16_t m4 = vdupq_n_u8(0xF);
+ 
+     const int32x4_t vzero = vdupq_n_s32(0);
++    (void) vzero;
+ 
+     ggml_int8x16x2_t q2bytes;
+     uint8_t aux[16];
+@@ -2204,14 +2205,23 @@ void ggml_vec_dot_q2_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const voi
+                                        vmull_s16(vget_high_s16(mins16.val[1]), vget_high_s16(q8sums.val[1])));
+         sum += dmin * vaddvq_s32(vaddq_s32(s0, s1));
+ 
+-        int isum = 0;
+         int is = 0;
+-
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++        int32x4_t vsum0 = vdupq_n_s32(0), vsum1 = vdupq_n_s32(0);
++#define MULTIPLY_ACCUM_WITH_SCALE(index) do { \
++        int16x8_t p0 = vmlal_high_s8(vmull_s8(vget_low_s8(q2bytes.val[0]), vget_low_s8(q8bytes.val[0])), q2bytes.val[0], q8bytes.val[0]); \
++        int16x8_t p1 = vmlal_high_s8(vmull_s8(vget_low_s8(q2bytes.val[1]), vget_low_s8(q8bytes.val[1])), q2bytes.val[1], q8bytes.val[1]); \
++        vsum0 = vmlaq_n_s32(vsum0, vpaddlq_s16(p0), (int32_t)aux[is+(index)]); \
++        vsum1 = vmlaq_n_s32(vsum1, vpaddlq_s16(p1), (int32_t)aux[is+1+(index)]); \
++    } while (0)
++#else
++        int isum = 0;
+ // We use this macro instead of a function call because for some reason
+ // the code runs 2-3% slower, even if the function is declared inline
+ #define MULTIPLY_ACCUM_WITH_SCALE(index)\
+         isum += vaddvq_s32(ggml_vdotq_s32(vzero, q2bytes.val[0], q8bytes.val[0])) * aux[is+(index)];\
+         isum += vaddvq_s32(ggml_vdotq_s32(vzero, q2bytes.val[1], q8bytes.val[1])) * aux[is+1+(index)];
++#endif
+ 
+ #define SHIFT_MULTIPLY_ACCUM_WITH_SCALE(shift, index)\
+         q8bytes = ggml_vld1q_s8_x2(q8); q8 += 32;\
+@@ -2234,8 +2244,14 @@ void ggml_vec_dot_q2_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const voi
+ 
+             is += 8;
+         }
++#undef MULTIPLY_ACCUM_WITH_SCALE
++#undef SHIFT_MULTIPLY_ACCUM_WITH_SCALE
+ 
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++        sum += d * (float)vaddvq_s32(vaddq_s32(vsum0, vsum1));
++#else
+         sum += d * isum;
++#endif
+     }
+ 
+     *s = sum;
+@@ -2446,6 +2462,7 @@ void ggml_vec_dot_q3_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const voi
+ 
+     const uint8x16_t m3b = vdupq_n_u8(0x3);
+     const int32x4_t  vzero = vdupq_n_s32(0);
++    (void) vzero;
+ 
+     const uint8x16_t m0 = vdupq_n_u8(1);
+     const uint8x16_t m1 = vshlq_n_u8(m0, 1);
+@@ -2469,7 +2486,11 @@ void ggml_vec_dot_q3_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const voi
+ 
+         ggml_uint8x16x4_t q3h;
+ 
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++        int32x4_t vsum0 = vdupq_n_s32(0), vsum1 = vdupq_n_s32(0);
++#else
+         int32_t isum = 0;
++#endif
+ 
+         // Set up scales
+         memcpy(aux, x[i].scales, 12);
+@@ -2497,10 +2518,23 @@ void ggml_vec_dot_q3_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const voi
+             q3bytes.val[2] = vsubq_s8(vreinterpretq_s8_u8(vandq_u8(vshrq_n_u8(q3bits.val[0], 2), m3b)), vreinterpretq_s8_u8(q3h.val[2]));
+             q3bytes.val[3] = vsubq_s8(vreinterpretq_s8_u8(vandq_u8(vshrq_n_u8(q3bits.val[1], 2), m3b)), vreinterpretq_s8_u8(q3h.val[3]));
+ 
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++            {
++                int16x8_t p0 = vmlal_high_s8(vmull_s8(vget_low_s8(q3bytes.val[0]), vget_low_s8(q8bytes_1.val[0])), q3bytes.val[0], q8bytes_1.val[0]);
++                int16x8_t p1 = vmlal_high_s8(vmull_s8(vget_low_s8(q3bytes.val[1]), vget_low_s8(q8bytes_1.val[1])), q3bytes.val[1], q8bytes_1.val[1]);
++                int16x8_t p2 = vmlal_high_s8(vmull_s8(vget_low_s8(q3bytes.val[2]), vget_low_s8(q8bytes_1.val[2])), q3bytes.val[2], q8bytes_1.val[2]);
++                int16x8_t p3 = vmlal_high_s8(vmull_s8(vget_low_s8(q3bytes.val[3]), vget_low_s8(q8bytes_1.val[3])), q3bytes.val[3], q8bytes_1.val[3]);
++                vsum0 = vmlaq_n_s32(vsum0, vpaddlq_s16(p0), (int32_t)scale[0]);
++                vsum1 = vmlaq_n_s32(vsum1, vpaddlq_s16(p1), (int32_t)scale[1]);
++                vsum0 = vmlaq_n_s32(vsum0, vpaddlq_s16(p2), (int32_t)scale[2]);
++                vsum1 = vmlaq_n_s32(vsum1, vpaddlq_s16(p3), (int32_t)scale[3]);
++            }
++#else
+             isum += vaddvq_s32(ggml_vdotq_s32(vzero, q3bytes.val[0], q8bytes_1.val[0])) * scale[0];
+             isum += vaddvq_s32(ggml_vdotq_s32(vzero, q3bytes.val[1], q8bytes_1.val[1])) * scale[1];
+             isum += vaddvq_s32(ggml_vdotq_s32(vzero, q3bytes.val[2], q8bytes_1.val[2])) * scale[2];
+             isum += vaddvq_s32(ggml_vdotq_s32(vzero, q3bytes.val[3], q8bytes_1.val[3])) * scale[3];
++#endif
+ 
+             scale += 4;
+ 
+@@ -2514,10 +2548,23 @@ void ggml_vec_dot_q3_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const voi
+             q3bytes.val[2] = vsubq_s8(vreinterpretq_s8_u8(vandq_u8(vshrq_n_u8(q3bits.val[0], 6), m3b)), vreinterpretq_s8_u8(q3h.val[2]));
+             q3bytes.val[3] = vsubq_s8(vreinterpretq_s8_u8(vandq_u8(vshrq_n_u8(q3bits.val[1], 6), m3b)), vreinterpretq_s8_u8(q3h.val[3]));
+ 
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++            {
++                int16x8_t p0 = vmlal_high_s8(vmull_s8(vget_low_s8(q3bytes.val[0]), vget_low_s8(q8bytes_2.val[0])), q3bytes.val[0], q8bytes_2.val[0]);
++                int16x8_t p1 = vmlal_high_s8(vmull_s8(vget_low_s8(q3bytes.val[1]), vget_low_s8(q8bytes_2.val[1])), q3bytes.val[1], q8bytes_2.val[1]);
++                int16x8_t p2 = vmlal_high_s8(vmull_s8(vget_low_s8(q3bytes.val[2]), vget_low_s8(q8bytes_2.val[2])), q3bytes.val[2], q8bytes_2.val[2]);
++                int16x8_t p3 = vmlal_high_s8(vmull_s8(vget_low_s8(q3bytes.val[3]), vget_low_s8(q8bytes_2.val[3])), q3bytes.val[3], q8bytes_2.val[3]);
++                vsum0 = vmlaq_n_s32(vsum0, vpaddlq_s16(p0), (int32_t)scale[0]);
++                vsum1 = vmlaq_n_s32(vsum1, vpaddlq_s16(p1), (int32_t)scale[1]);
++                vsum0 = vmlaq_n_s32(vsum0, vpaddlq_s16(p2), (int32_t)scale[2]);
++                vsum1 = vmlaq_n_s32(vsum1, vpaddlq_s16(p3), (int32_t)scale[3]);
++            }
++#else
+             isum += vaddvq_s32(ggml_vdotq_s32(vzero, q3bytes.val[0], q8bytes_2.val[0])) * scale[0];
+             isum += vaddvq_s32(ggml_vdotq_s32(vzero, q3bytes.val[1], q8bytes_2.val[1])) * scale[1];
+             isum += vaddvq_s32(ggml_vdotq_s32(vzero, q3bytes.val[2], q8bytes_2.val[2])) * scale[2];
+             isum += vaddvq_s32(ggml_vdotq_s32(vzero, q3bytes.val[3], q8bytes_2.val[3])) * scale[3];
++#endif
+ 
+             scale += 4;
+ 
+@@ -2527,7 +2574,11 @@ void ggml_vec_dot_q3_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const voi
+             }
+ 
+         }
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++        sum += d * (float)vaddvq_s32(vaddq_s32(vsum0, vsum1));
++#else
+         sum += d * isum;
++#endif
+ 
+     }
+ 
+@@ -3727,6 +3778,7 @@ void ggml_vec_dot_q6_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const voi
+ 
+     const uint8x16_t m4b = vdupq_n_u8(0xF);
+     const int32x4_t  vzero = vdupq_n_s32(0);
++    (void) vzero;
+     //const int8x16_t  m32s = vdupq_n_s8(32);
+ 
+     const uint8x16_t mone = vdupq_n_u8(3);
+@@ -3890,6 +3942,36 @@ void ggml_vec_dot_iq2_xxs_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const
+         const float d = GGML_CPU_FP16_TO_FP32(x[i].d) * y[i].d;
+         const uint16_t * GGML_RESTRICT q2 = x[i].qs;
+         const int8_t   * GGML_RESTRICT q8 = y[i].qs;
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++        int32x4_t vsum1 = vdupq_n_s32(0), vsum2 = vdupq_n_s32(0);
++        for (int ib32 = 0; ib32 < QK_K/32; ib32 += 2) {
++            q8b = ggml_vld1q_s8_x4(q8); q8 += 64;
++            memcpy(aux32, q2, 4*sizeof(uint32_t)); q2 += 8;
++            q2u.val[0] = vcombine_s8(vld1_s8((const void *)(iq2xxs_grid + aux8[ 0])), vld1_s8((const void *)(iq2xxs_grid + aux8[ 1])));
++            q2u.val[1] = vcombine_s8(vld1_s8((const void *)(iq2xxs_grid + aux8[ 2])), vld1_s8((const void *)(iq2xxs_grid + aux8[ 3])));
++            q2u.val[2] = vcombine_s8(vld1_s8((const void *)(iq2xxs_grid + aux8[ 8])), vld1_s8((const void *)(iq2xxs_grid + aux8[ 9])));
++            q2u.val[3] = vcombine_s8(vld1_s8((const void *)(iq2xxs_grid + aux8[10])), vld1_s8((const void *)(iq2xxs_grid + aux8[11])));
++            q2s.val[0] = vcombine_s8(vld1_s8((const void *)(signs64 + ((aux32[1] >>  0) & 127))), vld1_s8((const void *)(signs64 + ((aux32[1] >>  7) & 127))));
++            q2s.val[1] = vcombine_s8(vld1_s8((const void *)(signs64 + ((aux32[1] >> 14) & 127))), vld1_s8((const void *)(signs64 + ((aux32[1] >> 21) & 127))));
++            q2s.val[2] = vcombine_s8(vld1_s8((const void *)(signs64 + ((aux32[3] >>  0) & 127))), vld1_s8((const void *)(signs64 + ((aux32[3] >>  7) & 127))));
++            q2s.val[3] = vcombine_s8(vld1_s8((const void *)(signs64 + ((aux32[3] >> 14) & 127))), vld1_s8((const void *)(signs64 + ((aux32[3] >> 21) & 127))));
++            q2u.val[0] = vmulq_s8(q2u.val[0], q2s.val[0]);
++            q2u.val[1] = vmulq_s8(q2u.val[1], q2s.val[1]);
++            q2u.val[2] = vmulq_s8(q2u.val[2], q2s.val[2]);
++            q2u.val[3] = vmulq_s8(q2u.val[3], q2s.val[3]);
++            int16x8_t a1 = vmull_s8(vget_low_s8(q2u.val[0]), vget_low_s8(q8b.val[0]));
++            a1 = vmlal_high_s8(a1, q2u.val[0], q8b.val[0]);
++            a1 = vmlal_s8(a1, vget_low_s8(q2u.val[1]), vget_low_s8(q8b.val[1]));
++            a1 = vmlal_high_s8(a1, q2u.val[1], q8b.val[1]);
++            int16x8_t a2 = vmull_s8(vget_low_s8(q2u.val[2]), vget_low_s8(q8b.val[2]));
++            a2 = vmlal_high_s8(a2, q2u.val[2], q8b.val[2]);
++            a2 = vmlal_s8(a2, vget_low_s8(q2u.val[3]), vget_low_s8(q8b.val[3]));
++            a2 = vmlal_high_s8(a2, q2u.val[3], q8b.val[3]);
++            vsum1 = vmlaq_n_s32(vsum1, vpaddlq_s16(a1), (int32_t)(1 + 2*(aux32[1] >> 28)));
++            vsum2 = vmlaq_n_s32(vsum2, vpaddlq_s16(a2), (int32_t)(1 + 2*(aux32[3] >> 28)));
++        }
++        sumf += d * 0.5f * (float)vaddvq_s32(vaddq_s32(vsum1, vsum2));
++#else
+         float sumf1 = 0, sumf2 = 0;
+         for (int ib32 = 0; ib32 < QK_K/32; ib32 += 2) {
+             q8b = ggml_vld1q_s8_x4(q8); q8 += 64;
+@@ -3912,6 +3994,7 @@ void ggml_vec_dot_iq2_xxs_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const
+             sumf2 += vaddvq_s32(p2) * (0.5f + (aux32[3] >> 28));
+         }
+         sumf += d*(sumf1 + sumf2);
++#endif
+     }
+     *s = 0.25f * sumf;
+ 
+@@ -3923,6 +4006,69 @@ void ggml_vec_dot_iq2_xxs_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const
+ #endif
+ }
+ 
++#if defined(__aarch64__) && defined(__ARM_NEON) && !defined(__ARM_FEATURE_DOTPROD)
++void ggml_vec_dot_iq2_xxs_q8_K_2row(int n, float * GGML_RESTRICT s0, float * GGML_RESTRICT s1,
++                                    const void * GGML_RESTRICT vx0, const void * GGML_RESTRICT vx1,
++                                    const void * GGML_RESTRICT vy);
++void ggml_vec_dot_iq2_xxs_q8_K_2row(int n, float * GGML_RESTRICT s0, float * GGML_RESTRICT s1,
++                                    const void * GGML_RESTRICT vx0, const void * GGML_RESTRICT vx1,
++                                    const void * GGML_RESTRICT vy) {
++    const block_iq2_xxs * GGML_RESTRICT x0 = vx0;
++    const block_iq2_xxs * GGML_RESTRICT x1 = vx1;
++    const block_q8_K    * GGML_RESTRICT y  = vy;
++    const int nb = n / QK_K;
++    const uint64_t * signs64 = (const uint64_t *)keven_signs_q2xs;
++    uint32_t a32_0[4], a32_1[4];
++    const uint8_t * a8_0 = (const uint8_t *)a32_0;
++    const uint8_t * a8_1 = (const uint8_t *)a32_1;
++    float sumf0 = 0.0f, sumf1 = 0.0f;
++
++    for (int i = 0; i < nb; ++i) {
++        const float d0 = GGML_CPU_FP16_TO_FP32(x0[i].d) * y[i].d;
++        const float d1 = GGML_CPU_FP16_TO_FP32(x1[i].d) * y[i].d;
++        const uint16_t * GGML_RESTRICT q2_0 = x0[i].qs;
++        const uint16_t * GGML_RESTRICT q2_1 = x1[i].qs;
++        const int8_t   * GGML_RESTRICT q8   = y[i].qs;
++        int32x4_t vs0a = vdupq_n_s32(0), vs0b = vdupq_n_s32(0);
++        int32x4_t vs1a = vdupq_n_s32(0), vs1b = vdupq_n_s32(0);
++        for (int ib32 = 0; ib32 < QK_K/32; ib32 += 2) {
++            const ggml_int8x16x4_t q8b = ggml_vld1q_s8_x4(q8); q8 += 64;
++            memcpy(a32_0, q2_0, 16); q2_0 += 8;
++            memcpy(a32_1, q2_1, 16); q2_1 += 8;
++
++            #define DO_IQ2XXS_HALF(A8, A32, VS_A, VS_B) do { \
++                int8x16_t u0 = vmulq_s8(vcombine_s8(vld1_s8((const void *)(iq2xxs_grid + A8[ 0])), vld1_s8((const void *)(iq2xxs_grid + A8[ 1]))), \
++                                        vcombine_s8(vld1_s8((const void *)(signs64 + ((A32[1] >>  0) & 127))), vld1_s8((const void *)(signs64 + ((A32[1] >>  7) & 127))))); \
++                int8x16_t u1 = vmulq_s8(vcombine_s8(vld1_s8((const void *)(iq2xxs_grid + A8[ 2])), vld1_s8((const void *)(iq2xxs_grid + A8[ 3]))), \
++                                        vcombine_s8(vld1_s8((const void *)(signs64 + ((A32[1] >> 14) & 127))), vld1_s8((const void *)(signs64 + ((A32[1] >> 21) & 127))))); \
++                int16x8_t p1 = vmull_s8(vget_low_s8(u0), vget_low_s8(q8b.val[0])); \
++                p1 = vmlal_high_s8(p1, u0, q8b.val[0]); \
++                p1 = vmlal_s8(p1, vget_low_s8(u1), vget_low_s8(q8b.val[1])); \
++                p1 = vmlal_high_s8(p1, u1, q8b.val[1]); \
++                VS_A = vmlaq_n_s32(VS_A, vpaddlq_s16(p1), (int32_t)(1 + 2*(A32[1] >> 28))); \
++                int8x16_t u2 = vmulq_s8(vcombine_s8(vld1_s8((const void *)(iq2xxs_grid + A8[ 8])), vld1_s8((const void *)(iq2xxs_grid + A8[ 9]))), \
++                                        vcombine_s8(vld1_s8((const void *)(signs64 + ((A32[3] >>  0) & 127))), vld1_s8((const void *)(signs64 + ((A32[3] >>  7) & 127))))); \
++                int8x16_t u3 = vmulq_s8(vcombine_s8(vld1_s8((const void *)(iq2xxs_grid + A8[10])), vld1_s8((const void *)(iq2xxs_grid + A8[11]))), \
++                                        vcombine_s8(vld1_s8((const void *)(signs64 + ((A32[3] >> 14) & 127))), vld1_s8((const void *)(signs64 + ((A32[3] >> 21) & 127))))); \
++                int16x8_t p2 = vmull_s8(vget_low_s8(u2), vget_low_s8(q8b.val[2])); \
++                p2 = vmlal_high_s8(p2, u2, q8b.val[2]); \
++                p2 = vmlal_s8(p2, vget_low_s8(u3), vget_low_s8(q8b.val[3])); \
++                p2 = vmlal_high_s8(p2, u3, q8b.val[3]); \
++                VS_B = vmlaq_n_s32(VS_B, vpaddlq_s16(p2), (int32_t)(1 + 2*(A32[3] >> 28))); \
++            } while (0)
++
++            DO_IQ2XXS_HALF(a8_0, a32_0, vs0a, vs0b);
++            DO_IQ2XXS_HALF(a8_1, a32_1, vs1a, vs1b);
++            #undef DO_IQ2XXS_HALF
++        }
++        sumf0 += d0 * 0.5f * (float)vaddvq_s32(vaddq_s32(vs0a, vs0b));
++        sumf1 += d1 * 0.5f * (float)vaddvq_s32(vaddq_s32(vs1a, vs1b));
++    }
++    *s0 = 0.25f * sumf0;
++    *s1 = 0.25f * sumf1;
++}
++#endif
++
+ void ggml_vec_dot_iq2_xs_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+     assert(n % QK_K == 0);
+     assert(nrc == 1);
+@@ -3977,11 +4123,19 @@ void ggml_vec_dot_iq2_xs_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const v
+             q2u.val[1] = vmulq_s8(q2u.val[1], q2s.val[1]);
+             q2u.val[2] = vmulq_s8(q2u.val[2], q2s.val[2]);
+             q2u.val[3] = vmulq_s8(q2u.val[3], q2s.val[3]);
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++            int16x8_t a0 = vmlal_high_s8(vmull_s8(vget_low_s8(q2u.val[0]), vget_low_s8(q8b.val[0])), q2u.val[0], q8b.val[0]);
++            int16x8_t a1 = vmlal_high_s8(vmull_s8(vget_low_s8(q2u.val[1]), vget_low_s8(q8b.val[1])), q2u.val[1], q8b.val[1]);
++            int16x8_t a2 = vmlal_high_s8(vmull_s8(vget_low_s8(q2u.val[2]), vget_low_s8(q8b.val[2])), q2u.val[2], q8b.val[2]);
++            int16x8_t a3 = vmlal_high_s8(vmull_s8(vget_low_s8(q2u.val[3]), vget_low_s8(q8b.val[3])), q2u.val[3], q8b.val[3]);
++            const int32x4_t p = vpaddq_s32(vpaddlq_s16(vpaddq_s16(a0, a1)), vpaddlq_s16(vpaddq_s16(a2, a3)));
++#else
+             const int32x4_t p1 = ggml_vdotq_s32(vdupq_n_s32(0), q2u.val[0], q8b.val[0]);
+             const int32x4_t p2 = ggml_vdotq_s32(vdupq_n_s32(0), q2u.val[1], q8b.val[1]);
+             const int32x4_t p3 = ggml_vdotq_s32(vdupq_n_s32(0), q2u.val[2], q8b.val[2]);
+             const int32x4_t p4 = ggml_vdotq_s32(vdupq_n_s32(0), q2u.val[3], q8b.val[3]);
+             const int32x4_t p = vpaddq_s32(vpaddq_s32(p1, p2), vpaddq_s32(p3, p4));
++#endif
+             sumi = vmlaq_s32(sumi, p, scales32.val[ib64]);
+             q2 += 8;
+         }
+@@ -4022,6 +4176,7 @@ void ggml_vec_dot_iq2_s_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const vo
+     const uint8x16_t        mask2 = vld1q_u8(k_mask2);
+     const uint8x16_t m1 = vdupq_n_u8(1);
+     const int32x4_t vzero = vdupq_n_s32(0);
++    (void) vzero;
+ 
+     uint8x16x2_t vs;
+     ggml_int8x16x4_t q2s;
+@@ -4291,7 +4446,12 @@ void ggml_vec_dot_iq1_s_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const vo
+         const uint8_t  * qs = x[i].qs;
+         const uint16_t * qh = x[i].qh;
+ 
+-        int sumi1 = 0, sumi2 = 0, sumi3 = 0;
++        int sumi3 = 0;
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++        int32x4_t vsum1 = vdupq_n_s32(0), vsum2 = vdupq_n_s32(0);
++#else
++        int sumi1 = 0, sumi2 = 0;
++#endif
+ 
+         for (int ib = 0; ib < QK_K/32; ib += 2) {
+ 
+@@ -4307,19 +4467,36 @@ void ggml_vec_dot_iq1_s_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const vo
+ 
+             q8b = ggml_vld1q_s8_x4(q8); q8 += 64;
+ 
++            const int ls1 = 2*((qh[ib+0] >> 12) & 7) + 1;
++            const int ls2 = 2*((qh[ib+1] >> 12) & 7) + 1;
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++            int16x8_t a1 = vmull_s8(vget_low_s8(q1b.val[0]), vget_low_s8(q8b.val[0]));
++            a1 = vmlal_high_s8(a1, q1b.val[0], q8b.val[0]);
++            a1 = vmlal_s8(a1, vget_low_s8(q1b.val[1]), vget_low_s8(q8b.val[1]));
++            a1 = vmlal_high_s8(a1, q1b.val[1], q8b.val[1]);
++            int16x8_t a2 = vmull_s8(vget_low_s8(q1b.val[2]), vget_low_s8(q8b.val[2]));
++            a2 = vmlal_high_s8(a2, q1b.val[2], q8b.val[2]);
++            a2 = vmlal_s8(a2, vget_low_s8(q1b.val[3]), vget_low_s8(q8b.val[3]));
++            a2 = vmlal_high_s8(a2, q1b.val[3], q8b.val[3]);
++            vsum1 = vmlaq_n_s32(vsum1, vpaddlq_s16(a1), ls1);
++            vsum2 = vmlaq_n_s32(vsum2, vpaddlq_s16(a2), ls2);
++#else
+             const int32x4_t p1 = ggml_vdotq_s32(ggml_vdotq_s32(vdupq_n_s32(0), q1b.val[0], q8b.val[0]), q1b.val[1], q8b.val[1]);
+             const int32x4_t p2 = ggml_vdotq_s32(ggml_vdotq_s32(vdupq_n_s32(0), q1b.val[2], q8b.val[2]), q1b.val[3], q8b.val[3]);
+ 
+-            const int ls1 = 2*((qh[ib+0] >> 12) & 7) + 1;
+-            const int ls2 = 2*((qh[ib+1] >> 12) & 7) + 1;
+             sumi1 += vaddvq_s32(p1) * ls1;
+             sumi2 += vaddvq_s32(p2) * ls2;
++#endif
+             sumi3 += (y[i].bsums[2*ib+0] + y[i].bsums[2*ib+1]) * ls1 * (qh[ib+0] & 0x8000 ? -1 : 1)
+                    + (y[i].bsums[2*ib+2] + y[i].bsums[2*ib+3]) * ls2 * (qh[ib+1] & 0x8000 ? -1 : 1);
+ 
+         }
+ 
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++        sumf += y[i].d * GGML_CPU_FP16_TO_FP32(x[i].d) * (vaddvq_s32(vaddq_s32(vsum1, vsum2)) + IQ1S_DELTA * sumi3);
++#else
+         sumf += y[i].d * GGML_CPU_FP16_TO_FP32(x[i].d) * (sumi1 + sumi2 + IQ1S_DELTA * sumi3);
++#endif
+     }
+ 
+     *s = sumf;
+@@ -4332,6 +4509,72 @@ void ggml_vec_dot_iq1_s_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const vo
+ #endif
+ }
+ 
++#if defined(__aarch64__) && defined(__ARM_NEON) && !defined(__ARM_FEATURE_DOTPROD)
++void ggml_vec_dot_iq1_s_q8_K_2row(int n, float * GGML_RESTRICT s0, float * GGML_RESTRICT s1,
++                                  const void * GGML_RESTRICT vx0, const void * GGML_RESTRICT vx1,
++                                  const void * GGML_RESTRICT vy);
++void ggml_vec_dot_iq1_s_q8_K_2row(int n, float * GGML_RESTRICT s0, float * GGML_RESTRICT s1,
++                                  const void * GGML_RESTRICT vx0, const void * GGML_RESTRICT vx1,
++                                  const void * GGML_RESTRICT vy) {
++    const block_iq1_s * GGML_RESTRICT x0 = vx0;
++    const block_iq1_s * GGML_RESTRICT x1 = vx1;
++    const block_q8_K  * GGML_RESTRICT y  = vy;
++    const int nb = n / QK_K;
++    float sumf0 = 0.0f, sumf1 = 0.0f;
++
++    for (int i = 0; i < nb; ++i) {
++        const int8_t   * q8  = y[i].qs;
++        const uint8_t  * qs0 = x0[i].qs;
++        const uint16_t * qh0 = x0[i].qh;
++        const uint8_t  * qs1 = x1[i].qs;
++        const uint16_t * qh1 = x1[i].qh;
++        int32x4_t vs0a = vdupq_n_s32(0), vs0b = vdupq_n_s32(0);
++        int32x4_t vs1a = vdupq_n_s32(0), vs1b = vdupq_n_s32(0);
++        int sd0 = 0, sd1 = 0;
++
++        for (int ib = 0; ib < QK_K/32; ib += 2) {
++            const ggml_int8x16x4_t q8b = ggml_vld1q_s8_x4(q8); q8 += 64;
++            const int bsum_a = y[i].bsums[2*ib+0] + y[i].bsums[2*ib+1];
++            const int bsum_b = y[i].bsums[2*ib+2] + y[i].bsums[2*ib+3];
++
++            #define DO_IQ1S_ROW(QS, QH, VSA, VSB, SD) do { \
++                const uint16_t h0 = QH[ib+0], h1 = QH[ib+1]; \
++                int8x16_t g0 = vcombine_s8(vld1_s8((const int8_t *)(iq1s_grid + (QS[0] | ((h0 << 8) & 0x700)))), \
++                                           vld1_s8((const int8_t *)(iq1s_grid + (QS[1] | ((h0 << 5) & 0x700))))); \
++                int8x16_t g1 = vcombine_s8(vld1_s8((const int8_t *)(iq1s_grid + (QS[2] | ((h0 << 2) & 0x700)))), \
++                                           vld1_s8((const int8_t *)(iq1s_grid + (QS[3] | ((h0 >> 1) & 0x700))))); \
++                int16x8_t a1 = vmull_s8(vget_low_s8(g0), vget_low_s8(q8b.val[0])); \
++                a1 = vmlal_high_s8(a1, g0, q8b.val[0]); \
++                a1 = vmlal_s8(a1, vget_low_s8(g1), vget_low_s8(q8b.val[1])); \
++                a1 = vmlal_high_s8(a1, g1, q8b.val[1]); \
++                const int ls1 = 2*((h0 >> 12) & 7) + 1; \
++                VSA = vmlaq_n_s32(VSA, vpaddlq_s16(a1), ls1); \
++                int8x16_t g2 = vcombine_s8(vld1_s8((const int8_t *)(iq1s_grid + (QS[4] | ((h1 << 8) & 0x700)))), \
++                                           vld1_s8((const int8_t *)(iq1s_grid + (QS[5] | ((h1 << 5) & 0x700))))); \
++                int8x16_t g3 = vcombine_s8(vld1_s8((const int8_t *)(iq1s_grid + (QS[6] | ((h1 << 2) & 0x700)))), \
++                                           vld1_s8((const int8_t *)(iq1s_grid + (QS[7] | ((h1 >> 1) & 0x700))))); \
++                int16x8_t a2 = vmull_s8(vget_low_s8(g2), vget_low_s8(q8b.val[2])); \
++                a2 = vmlal_high_s8(a2, g2, q8b.val[2]); \
++                a2 = vmlal_s8(a2, vget_low_s8(g3), vget_low_s8(q8b.val[3])); \
++                a2 = vmlal_high_s8(a2, g3, q8b.val[3]); \
++                const int ls2 = 2*((h1 >> 12) & 7) + 1; \
++                VSB = vmlaq_n_s32(VSB, vpaddlq_s16(a2), ls2); \
++                SD += bsum_a * ls1 * (h0 & 0x8000 ? -1 : 1) + bsum_b * ls2 * (h1 & 0x8000 ? -1 : 1); \
++                QS += 8; \
++            } while (0)
++
++            DO_IQ1S_ROW(qs0, qh0, vs0a, vs0b, sd0);
++            DO_IQ1S_ROW(qs1, qh1, vs1a, vs1b, sd1);
++            #undef DO_IQ1S_ROW
++        }
++        sumf0 += y[i].d * GGML_CPU_FP16_TO_FP32(x0[i].d) * (vaddvq_s32(vaddq_s32(vs0a, vs0b)) + IQ1S_DELTA * sd0);
++        sumf1 += y[i].d * GGML_CPU_FP16_TO_FP32(x1[i].d) * (vaddvq_s32(vaddq_s32(vs1a, vs1b)) + IQ1S_DELTA * sd1);
++    }
++    *s0 = sumf0;
++    *s1 = sumf1;
++}
++#endif
++
+ void ggml_vec_dot_iq1_m_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+     assert(n % QK_K == 0);
+     assert(nrc == 1);
+@@ -4390,16 +4633,30 @@ void ggml_vec_dot_iq1_m_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const vo
+ 
+             q8b = ggml_vld1q_s8_x4(q8); q8 += 64;
+ 
++            const uint32_t * qh32 = (const uint32_t *)qh; // we are 4-byte aligned, so we can do that
++            aux32 = ((qh32[0] >> 3) & 0x01010101) | ((qh32[0] >> 6) & 0x02020202);
++
++#if !defined(__ARM_FEATURE_DOTPROD) && defined(__aarch64__)
++            int16x8_t b0 = vmlal_high_s8(vmull_s8(vget_low_s8(q1b.val[0]), vget_low_s8(q8b.val[0])), q1b.val[0], q8b.val[0]);
++            int16x8_t b1 = vmlal_high_s8(vmull_s8(vget_low_s8(q1b.val[1]), vget_low_s8(q8b.val[1])), q1b.val[1], q8b.val[1]);
++            int16x8_t b2 = vmlal_high_s8(vmull_s8(vget_low_s8(q1b.val[2]), vget_low_s8(q8b.val[2])), q1b.val[2], q8b.val[2]);
++            int16x8_t b3 = vmlal_high_s8(vmull_s8(vget_low_s8(q1b.val[3]), vget_low_s8(q8b.val[3])), q1b.val[3], q8b.val[3]);
++            const int32x4_t p12 = vpaddq_s32(vpaddlq_s16(vpaddq_s16(b0, b1)), vpaddlq_s16(vpaddq_s16(b2, b3)));
++
++            int16x8_t d0 = vmlal_high_s8(vmull_s8(vget_low_s8(deltas.val[aux8[0]]), vget_low_s8(q8b.val[0])), deltas.val[aux8[0]], q8b.val[0]);
++            int16x8_t d1 = vmlal_high_s8(vmull_s8(vget_low_s8(deltas.val[aux8[1]]), vget_low_s8(q8b.val[1])), deltas.val[aux8[1]], q8b.val[1]);
++            int16x8_t d2 = vmlal_high_s8(vmull_s8(vget_low_s8(deltas.val[aux8[2]]), vget_low_s8(q8b.val[2])), deltas.val[aux8[2]], q8b.val[2]);
++            int16x8_t d3 = vmlal_high_s8(vmull_s8(vget_low_s8(deltas.val[aux8[3]]), vget_low_s8(q8b.val[3])), deltas.val[aux8[3]], q8b.val[3]);
++            const int32x4_t p34 = vpaddq_s32(vpaddlq_s16(vpaddq_s16(d0, d1)), vpaddlq_s16(vpaddq_s16(d2, d3)));
++#else
+             const int32x4_t p1 = vpaddq_s32(ggml_vdotq_s32(mzero, q1b.val[0], q8b.val[0]), ggml_vdotq_s32(mzero, q1b.val[1], q8b.val[1]));
+             const int32x4_t p2 = vpaddq_s32(ggml_vdotq_s32(mzero, q1b.val[2], q8b.val[2]), ggml_vdotq_s32(mzero, q1b.val[3], q8b.val[3]));
+             const int32x4_t p12 = vpaddq_s32(p1, p2);
+ 
+-            const uint32_t * qh32 = (const uint32_t *)qh; // we are 4-byte aligned, so we can do that
+-            aux32 = ((qh32[0] >> 3) & 0x01010101) | ((qh32[0] >> 6) & 0x02020202);
+-
+             const int32x4_t p3 = vpaddq_s32(ggml_vdotq_s32(mzero, deltas.val[aux8[0]], q8b.val[0]), ggml_vdotq_s32(mzero, deltas.val[aux8[1]], q8b.val[1]));
+             const int32x4_t p4 = vpaddq_s32(ggml_vdotq_s32(mzero, deltas.val[aux8[2]], q8b.val[2]), ggml_vdotq_s32(mzero, deltas.val[aux8[3]], q8b.val[3]));
+             const int32x4_t p34 = vpaddq_s32(p3, p4);
++#endif
+ 
+             int32x4_t scales_4 = ggml_vld1q_u32(sc[ib/2] >> 0, sc[ib/2] >> 3, sc[ib/2] >> 6, sc[ib/2] >> 9);
+ 
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 5a4a9e8..0ee662a 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -509,6 +509,9 @@ struct ggml_threadpool {
+     atomic_int n_graph;       // updated when there is work to be done (i.e each graph) holds graph and active thread counts.
+     atomic_int GGML_CACHE_ALIGN n_barrier;
+     atomic_int GGML_CACHE_ALIGN n_barrier_passed;
++    atomic_int GGML_CACHE_ALIGN big_n_barrier;
++    atomic_int GGML_CACHE_ALIGN big_n_barrier_passed;
++    atomic_int GGML_CACHE_ALIGN big_only_mode;
+     atomic_int GGML_CACHE_ALIGN current_chunk; // currently processing chunk during Mat_Mul, shared between all the threads.
+ 
+     // these are atomic as an annotation for thread-sanitizer
+@@ -518,6 +521,7 @@ struct ggml_threadpool {
+ 
+     struct ggml_compute_state * workers;   // per thread state
+     int          n_threads;   // Number of threads in the pool
++    int          n_big_threads; // big-core count on heterogeneous SoCs (0 = disabled)
+     int32_t      prio;        // Scheduling priority
+     uint32_t     poll;        // Polling level (0 - no polling)
+ 
+@@ -593,7 +597,7 @@ struct ggml_state {
+ 
+ static struct ggml_state g_state = {0};
+ 
+-void ggml_barrier(struct ggml_threadpool * tp) {
++static void ggml_barrier_all(struct ggml_threadpool * tp) {
+     int n_threads = atomic_load_explicit(&tp->n_graph, memory_order_relaxed) & GGML_THREADPOOL_N_THREADS_MASK;
+     if (n_threads == 1) {
+         return;
+@@ -617,8 +621,13 @@ void ggml_barrier(struct ggml_threadpool * tp) {
+     }
+ 
+     // wait for other threads
++    uint32_t spins = 0;
+     while (atomic_load_explicit(&tp->n_barrier_passed, memory_order_relaxed) == n_passed) {
+-        ggml_thread_cpu_relax();
++        if (++spins < 65536u) {
++            ggml_thread_cpu_relax();
++        } else {
++            sched_yield();
++        }
+     }
+ 
+     // exit barrier (full seq-cst fence)
+@@ -631,6 +640,43 @@ void ggml_barrier(struct ggml_threadpool * tp) {
+ #endif
+ }
+ 
++static void ggml_barrier_big(struct ggml_threadpool * tp) {
++    int n_threads = tp->n_big_threads;
++    if (n_threads <= 1) {
++        return;
++    }
++#ifdef GGML_USE_OPENMP
++    #pragma omp barrier
++#else
++    int n_passed = atomic_load_explicit(&tp->big_n_barrier_passed, memory_order_relaxed);
++    int n_barrier = atomic_fetch_add_explicit(&tp->big_n_barrier, 1, memory_order_seq_cst);
++    if (n_barrier == (n_threads - 1)) {
++        atomic_store_explicit(&tp->big_n_barrier, 0, memory_order_relaxed);
++        atomic_fetch_add_explicit(&tp->big_n_barrier_passed, 1, memory_order_seq_cst);
++        return;
++    }
++    uint32_t spins = 0;
++    while (atomic_load_explicit(&tp->big_n_barrier_passed, memory_order_relaxed) == n_passed) {
++        if (++spins < 65536u) {
++            ggml_thread_cpu_relax();
++        } else {
++            sched_yield();
++        }
++    }
++    atomic_thread_fence(memory_order_seq_cst);
++#endif
++}
++
++void ggml_barrier(struct ggml_threadpool * tp) {
++#ifndef GGML_USE_OPENMP
++    if (tp->n_big_threads > 0 && atomic_load_explicit(&tp->big_only_mode, memory_order_relaxed)) {
++        ggml_barrier_big(tp);
++        return;
++    }
++#endif
++    ggml_barrier_all(tp);
++}
++
+ void ggml_threadpool_chunk_set(struct ggml_threadpool * tp, int value) {
+     atomic_store_explicit(&tp->current_chunk, value, memory_order_relaxed);
+ }
+@@ -1636,11 +1682,26 @@ static void ggml_compute_forward_mul_mat_id_one_chunk(
+ 
+                 float * dst_col = (float *) ((char *) dst->data + (i1*nb1 + i2*nb2));
+ 
+-                for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir0_end; ++ir0) {
++                const int64_t ir0_end_b = MIN(iir0 + blck_0, ir0_end);
++                int64_t ir0 = iir0;
++#if defined(__aarch64__) && defined(__ARM_NEON) && !defined(__ARM_FEATURE_DOTPROD)
++                extern void ggml_vec_dot_iq2_xxs_q8_K_2row(int n, float * s0, float * s1, const void * vx0, const void * vx1, const void * vy);
++                extern void ggml_vec_dot_iq1_s_q8_K_2row(int n, float * s0, float * s1, const void * vx0, const void * vx1, const void * vy);
++                if (type == GGML_TYPE_IQ2_XXS) {
++                    for (; ir0 + 1 < ir0_end_b; ir0 += 2) {
++                        ggml_vec_dot_iq2_xxs_q8_K_2row(ne00, &tmp[ir0 - iir0], &tmp[ir0 - iir0 + 1], src0_cur + ir0*nb01, src0_cur + (ir0 + 1)*nb01, src1_col);
++                    }
++                } else if (type == GGML_TYPE_IQ1_S) {
++                    for (; ir0 + 1 < ir0_end_b; ir0 += 2) {
++                        ggml_vec_dot_iq1_s_q8_K_2row(ne00, &tmp[ir0 - iir0], &tmp[ir0 - iir0 + 1], src0_cur + ir0*nb01, src0_cur + (ir0 + 1)*nb01, src1_col);
++                    }
++                }
++#endif
++                for (; ir0 < ir0_end_b; ++ir0) {
+                     vec_dot(ne00, &tmp[ir0 - iir0], 0, src0_cur + ir0*nb01, 0, src1_col, 0, 1);
+                 }
+ 
+-                memcpy(&dst_col[iir0], tmp, (MIN(iir0 + blck_0, ir0_end) - iir0)*sizeof(float));
++                memcpy(&dst_col[iir0], tmp, (ir0_end_b - iir0)*sizeof(float));
+             }
+         }
+     }
+@@ -1857,8 +1918,10 @@ static void ggml_compute_forward_mul_mat_id(
+         const int64_t nr1 = cne1;
+ 
+         int chunk_size = 16;
+-        if (nr0 == 1 || nr1 == 1) {
++        if (nr0 == 1) {
+             chunk_size = 64;
++        } else if (nr1 == 1 && nr0 >= 2048) {
++            chunk_size = 32;
+         }
+ 
+         // disable for NUMA
+@@ -3273,6 +3336,22 @@ static int ggml_cpu_try_fuse_ops(
+     return 0;
+ }
+ 
++static inline bool ggml_is_heavy_node_for_biglittle(const struct ggml_tensor * node) {
++    if (node->op == GGML_OP_MUL_MAT_ID || node->op == GGML_OP_GATED_DELTA_NET) {
++        return true;
++    }
++    if (node->op == GGML_OP_MUL_MAT && node->src[0]) {
++        static size_t min_bytes = 0;
++        if (min_bytes == 0) {
++            const char * env = getenv("GGML_CPU_BL_MIN_KB");
++            size_t kb = (env && env[0] != '\0') ? (size_t) strtoul(env, NULL, 10) : 3072u;
++            min_bytes = kb > 0 ? kb * 1024u : 1u;
++        }
++        return ggml_nbytes(node->src[0]) >= min_bytes;
++    }
++    return false;
++}
++
+ static thread_ret_t ggml_graph_compute_thread(void * data) {
+     struct ggml_compute_state * state = (struct ggml_compute_state *) data;
+     struct ggml_threadpool    * tp    = state->threadpool;
+@@ -3286,9 +3365,17 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+     set_numa_thread_affinity(state->ith);
+ #endif
+ 
++    const int nth_all = atomic_load_explicit(&tp->n_graph, memory_order_relaxed) & GGML_THREADPOOL_N_THREADS_MASK;
++    const int n_big   = tp->n_big_threads;
++#ifndef GGML_USE_OPENMP
++    const bool use_bl = (n_big > 0 && n_big < nth_all);
++#else
++    const bool use_bl = false;
++#endif
++
+     struct ggml_compute_params params = {
+         /*.ith        =*/ state->ith,
+-        /*.nth        =*/ atomic_load_explicit(&tp->n_graph, memory_order_relaxed) & GGML_THREADPOOL_N_THREADS_MASK,
++        /*.nth        =*/ nth_all,
+         /*.wsize      =*/ cplan->work_size,
+         /*.wdata      =*/ cplan->work_data,
+         /*.threadpool =*/ tp,
+@@ -3301,36 +3388,106 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+     GGML_PRINT_DEBUG("thread #%d compute-start cplan %p last-graph %d\n", state->ith, (const void *)cplan, state->last_graph);
+ #endif
+ 
+-    for (int node_n = 0; node_n < cgraph->n_nodes && atomic_load_explicit(&tp->abort, memory_order_relaxed) != node_n; node_n++) {
+-        struct ggml_tensor * node = cgraph->nodes[node_n];
++    if (use_bl) {
++        bool in_big_mode = false;
++        for (int node_n = 0; node_n < cgraph->n_nodes; node_n++) {
++            struct ggml_tensor * node = cgraph->nodes[node_n];
+ 
+-        if (ggml_op_is_empty(node->op)) {
+-            // skip NOPs
+-            continue;
+-        }
++            if (ggml_op_is_empty(node->op)) {
++                continue;
++            }
++            if ((node->flags & GGML_TENSOR_FLAG_COMPUTE) == 0) {
++                continue;
++            }
+ 
+-        if ((node->flags & GGML_TENSOR_FLAG_COMPUTE) == 0) {
+-            continue;
++            if (ggml_is_heavy_node_for_biglittle(node)) {
++                if (in_big_mode) {
++                    if (state->ith == 0) {
++                        atomic_store_explicit(&tp->big_only_mode, 0, memory_order_relaxed);
++                    }
++                    ggml_barrier_all(tp);
++                    in_big_mode = false;
++                }
++                if (atomic_load_explicit(&tp->abort, memory_order_relaxed) >= 0) {
++                    break;
++                }
++                params.nth = nth_all;
++                ggml_compute_forward(&params, node);
++                if (state->ith == 0 && cplan->abort_callback &&
++                        cplan->abort_callback(cplan->abort_callback_data)) {
++                    atomic_store_explicit(&tp->abort, node_n + 1, memory_order_relaxed);
++                    tp->ec = GGML_STATUS_ABORTED;
++                }
++                ggml_barrier_all(tp);
++            } else {
++                if (!in_big_mode) {
++                    if (state->ith < n_big) {
++                        if (state->ith == 0) {
++                            atomic_store_explicit(&tp->big_only_mode, 1, memory_order_relaxed);
++                        }
++                        ggml_barrier_big(tp);
++                    }
++                    in_big_mode = true;
++                }
++                if (state->ith < n_big) {
++                    if (atomic_load_explicit(&tp->abort, memory_order_relaxed) < 0) {
++                        params.nth = n_big;
++                        const int n_fused = ggml_cpu_try_fuse_ops(cgraph, node_n, &params, cplan);
++                        if (n_fused > 0) {
++                            node_n += n_fused;
++                        } else {
++                            ggml_compute_forward(&params, node);
++                        }
++                        if (state->ith == 0 && cplan->abort_callback &&
++                                cplan->abort_callback(cplan->abort_callback_data)) {
++                            atomic_store_explicit(&tp->abort, node_n + 1, memory_order_relaxed);
++                            tp->ec = GGML_STATUS_ABORTED;
++                        }
++                    }
++                    ggml_barrier_big(tp);
++                }
++            }
+         }
+-
+-        // TODO: move fused-op detection into ggml_graph_plan so fusion decisions are made once at planning time
+-        // Try fused ops, fall back to normal compute
+-        const int n_fused = ggml_cpu_try_fuse_ops(cgraph, node_n, &params, cplan);
+-        if (n_fused > 0) {
+-            node_n += n_fused;
+-        } else {
+-            ggml_compute_forward(&params, node);
++        if (in_big_mode) {
++            if (state->ith == 0) {
++                atomic_store_explicit(&tp->big_only_mode, 0, memory_order_relaxed);
++            }
++            ggml_barrier_all(tp);
+         }
++        ggml_barrier_all(tp);
++    } else {
++        for (int node_n = 0; node_n < cgraph->n_nodes && atomic_load_explicit(&tp->abort, memory_order_relaxed) != node_n; node_n++) {
++            struct ggml_tensor * node = cgraph->nodes[node_n];
+ 
+-        if (state->ith == 0 && cplan->abort_callback &&
+-                cplan->abort_callback(cplan->abort_callback_data)) {
+-            atomic_store_explicit(&tp->abort, node_n + 1, memory_order_relaxed);
+-            tp->ec    = GGML_STATUS_ABORTED;
+-        }
++            if (ggml_op_is_empty(node->op)) {
++                // skip NOPs
++                continue;
++            }
+ 
+-        if (node_n + 1 < cgraph->n_nodes) {
+-            ggml_barrier(state->threadpool);
++            if ((node->flags & GGML_TENSOR_FLAG_COMPUTE) == 0) {
++                continue;
++            }
++
++            // TODO: move fused-op detection into ggml_graph_plan so fusion decisions are made once at planning time
++            // Try fused ops, fall back to normal compute
++            const int n_fused = ggml_cpu_try_fuse_ops(cgraph, node_n, &params, cplan);
++            if (n_fused > 0) {
++                node_n += n_fused;
++            } else {
++                ggml_compute_forward(&params, node);
++            }
++
++            if (state->ith == 0 && cplan->abort_callback &&
++                    cplan->abort_callback(cplan->abort_callback_data)) {
++                atomic_store_explicit(&tp->abort, node_n + 1, memory_order_relaxed);
++                tp->ec    = GGML_STATUS_ABORTED;
++            }
++
++            if (node_n + 1 < cgraph->n_nodes) {
++                ggml_barrier(state->threadpool);
++            }
+         }
++        ggml_barrier_all(state->threadpool);
+     }
+ 
+ #ifdef GGML_USE_OPENMP
+@@ -3339,8 +3496,6 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+     GGML_PRINT_DEBUG("thread #%d compute-done cplan %p last-graph %d\n", state->ith, (const void *)cplan, state->last_graph);
+ #endif
+ 
+-    ggml_barrier(state->threadpool);
+-
+ #ifdef GGML_USE_CPU_RISCV64_SPACEMIT
+     ggml_backend_cpu_riscv64_spacemit_clear_numa_thread_affinity_threaded(state->ith);
+ #endif
+@@ -3505,6 +3660,10 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
+         threadpool->abort            = -1;
+         threadpool->workers          = NULL;
+         threadpool->n_threads        = tpp->n_threads;
++        threadpool->n_big_threads    = 0;
++        threadpool->big_n_barrier    = 0;
++        threadpool->big_n_barrier_passed = 0;
++        threadpool->big_only_mode    = 0;
+         threadpool->poll             = tpp->poll;
+         threadpool->prio             = tpp->prio;
+         threadpool->ec               = GGML_STATUS_SUCCESS;
+@@ -3534,19 +3693,72 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
+     ggml_cond_init(&threadpool->cond);
+ 
+     // Spin the threads for all workers, and update CPU placements.
+-    // Place the main thread last (towards the higher numbered CPU cores).
++    // On heterogeneous Linux/Android SoCs with strict_cpu, sort assigned CPUs by max frequency
++    // descending so workers[0..n_big-1] ALWAYS pin to the big cores and workers[n_big..] to little cores.
++    bool sorted_placed = false;
++#if defined(__linux__)
++    if (tpp->strict_cpu && ggml_thread_cpumask_is_valid(tpp->cpumask)) {
++        int sel_cpu[GGML_MAX_N_THREADS];
++        long sel_freq[GGML_MAX_N_THREADS];
++        int n_sel = 0;
++        long max_f = 0;
++        for (int c = 0; c < GGML_MAX_N_THREADS && n_sel < GGML_MAX_N_THREADS; ++c) {
++            if (!tpp->cpumask[c]) continue;
++            char p[128];
++            snprintf(p, sizeof(p), "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", c);
++            long f = 0;
++            FILE * fp = fopen(p, "r");
++            if (fp) {
++                if (fscanf(fp, "%ld", &f) != 1) f = 0;
++                fclose(fp);
++            }
++            sel_cpu[n_sel] = c;
++            sel_freq[n_sel] = f;
++            if (f > max_f) max_f = f;
++            n_sel++;
++        }
++        if (n_sel >= tpp->n_threads && max_f > 0) {
++            for (int i = 1; i < n_sel; ++i) {
++                int tc = sel_cpu[i]; long tf = sel_freq[i];
++                int k = i - 1;
++                while (k >= 0 && (sel_freq[k] < tf || (sel_freq[k] == tf && sel_cpu[k] > tc))) {
++                    sel_cpu[k + 1] = sel_cpu[k];
++                    sel_freq[k + 1] = sel_freq[k];
++                    k--;
++                }
++                sel_cpu[k + 1] = tc; sel_freq[k + 1] = tf;
++            }
++            int n_big = 0;
++            for (int j = 0; j < tpp->n_threads; ++j) {
++                memset(workers[j].cpumask, 0, GGML_MAX_N_THREADS);
++                workers[j].cpumask[sel_cpu[j]] = true;
++                if (sel_freq[j] * 100 >= max_f * 85) n_big++;
++            }
++            const char * bl_env = getenv("GGML_CPU_BIGLITTLE");
++            if (n_big > 0 && n_big < tpp->n_threads && !(bl_env && bl_env[0] == '0')) {
++                threadpool->n_big_threads = n_big;
++            }
++            for (int j = 1; j < tpp->n_threads; j++) {
++                int32_t rc = ggml_thread_create(&workers[j].thrd, NULL, ggml_graph_compute_secondary_thread, &workers[j]);
++                GGML_ASSERT(rc == 0);
++            }
++            sorted_placed = true;
++        }
++    }
++#endif
++    if (!sorted_placed) {
++        int32_t cpumask_iter = 0;
+ 
+-    int32_t cpumask_iter = 0;
++        for (int j = 1; j < tpp->n_threads; j++) {
++            ggml_thread_cpumask_next(tpp->cpumask, workers[j].cpumask, tpp->strict_cpu, &cpumask_iter);
+ 
+-    for (int j = 1; j < tpp->n_threads; j++) {
+-        ggml_thread_cpumask_next(tpp->cpumask, workers[j].cpumask, tpp->strict_cpu, &cpumask_iter);
++            int32_t rc = ggml_thread_create(&workers[j].thrd, NULL, ggml_graph_compute_secondary_thread, &workers[j]);
++            GGML_ASSERT(rc == 0);
++        }
+ 
+-        int32_t rc = ggml_thread_create(&workers[j].thrd, NULL, ggml_graph_compute_secondary_thread, &workers[j]);
+-        GGML_ASSERT(rc == 0);
++        ggml_thread_cpumask_next(tpp->cpumask, workers[0].cpumask, tpp->strict_cpu, &cpumask_iter);
+     }
+ 
+-    ggml_thread_cpumask_next(tpp->cpumask, workers[0].cpumask, tpp->strict_cpu, &cpumask_iter);
+-
+     if (!threadpool->pause) {
+         // Update main thread prio and affinity at the start, otherwise we'll do it in resume
+         ggml_thread_apply_priority(threadpool->prio);
+@@ -3587,6 +3799,7 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+         threadpool->cgraph           = cgraph;
+         threadpool->cplan            = cplan;
+         threadpool->current_chunk    = 0;
++        threadpool->big_only_mode    = 0;
+         threadpool->abort            = -1;
+         threadpool->ec               = GGML_STATUS_SUCCESS;
+     }
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.cpp b/ggml/src/ggml-cpu/ggml-cpu.cpp
+index 6aa31ee..7fde397 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.cpp
++++ b/ggml/src/ggml-cpu/ggml-cpu.cpp
+@@ -6,8 +6,12 @@
+ #include "ggml-impl.h"
+ #include "amx/amx.h"
+ 
++#include <algorithm>
+ #include <cctype>
++#include <cstdlib>
++#include <cstring>
+ #include <string>
++#include <utility>
+ #include <vector>
+ 
+ #ifdef GGML_USE_CPU_HBM
+@@ -99,6 +103,8 @@ static bool ggml_backend_cpu_is_extra_buffer_type(ggml_backend_buffer_type_t buf
+ struct ggml_backend_cpu_context {
+     int                 n_threads;
+     ggml_threadpool_t   threadpool;
++    ggml_threadpool_t   owned_threadpool;
++    int                 owned_n_threads;
+ 
+     uint8_t *           work_data;
+     size_t              work_size;
+@@ -109,6 +115,75 @@ struct ggml_backend_cpu_context {
+     bool                use_ref;  // use reference implementation
+ };
+ 
++static ggml_threadpool_t ggml_backend_cpu_get_or_create_threadpool(struct ggml_backend_cpu_context * cpu_ctx) {
++    if (cpu_ctx->threadpool != NULL) {
++        return cpu_ctx->threadpool;
++    }
++#ifdef GGML_USE_OPENMP
++    return NULL;
++#else
++    if (cpu_ctx->n_threads <= 1) {
++        return NULL;
++    }
++    const char * disable_env = std::getenv("GGML_CPU_PERSISTENT_TP");
++    if (disable_env && disable_env[0] == '0') {
++        return NULL;
++    }
++    if (cpu_ctx->owned_threadpool && cpu_ctx->owned_n_threads == cpu_ctx->n_threads) {
++        return cpu_ctx->owned_threadpool;
++    }
++    if (cpu_ctx->owned_threadpool) {
++        ggml_threadpool_free(cpu_ctx->owned_threadpool);
++        cpu_ctx->owned_threadpool = NULL;
++        cpu_ctx->owned_n_threads  = 0;
++    }
++
++    struct ggml_threadpool_params tpp = ggml_threadpool_params_default(cpu_ctx->n_threads);
++    const char * poll_env = std::getenv("GGML_CPU_POLL");
++    if (poll_env && poll_env[0] != '\0') {
++        tpp.poll = (uint32_t) std::strtoul(poll_env, nullptr, 10);
++    }
++
++#if defined(__linux__)
++    const char * strict_env = std::getenv("GGML_CPU_STRICT");
++    const bool use_strict = !(strict_env && strict_env[0] == '0');
++    if (use_strict) {
++        std::vector<std::pair<long, int>> cpus;
++        for (int c = 0; c < GGML_MAX_N_THREADS; ++c) {
++            char p[128];
++            std::snprintf(p, sizeof(p), "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", c);
++            FILE * f = std::fopen(p, "r");
++            if (!f) {
++                if (c >= 16 && cpus.empty()) break;
++                if (c >= 8 && !cpus.empty()) break;
++                continue;
++            }
++            long freq = 0;
++            if (std::fscanf(f, "%ld", &freq) == 1 && freq > 0) {
++                cpus.push_back({ freq, c });
++            }
++            std::fclose(f);
++        }
++        if ((int) cpus.size() >= cpu_ctx->n_threads) {
++            // Sort highest-frequency (big) cores first, tie-break by lower cpu index
++            std::sort(cpus.begin(), cpus.end(), [](const auto & a, const auto & b) {
++                if (a.first != b.first) return a.first > b.first;
++                return a.second < b.second;
++            });
++            for (int i = 0; i < cpu_ctx->n_threads; ++i) {
++                tpp.cpumask[cpus[i].second] = true;
++            }
++            tpp.strict_cpu = true;
++        }
++    }
++#endif
++
++    cpu_ctx->owned_threadpool = ggml_threadpool_new(&tpp);
++    cpu_ctx->owned_n_threads  = cpu_ctx->owned_threadpool ? cpu_ctx->n_threads : 0;
++    return cpu_ctx->owned_threadpool;
++#endif
++}
++
+ static const char * ggml_backend_cpu_get_name(ggml_backend_t backend) {
+     return "CPU";
+ 
+@@ -117,6 +192,9 @@ static const char * ggml_backend_cpu_get_name(ggml_backend_t backend) {
+ 
+ static void ggml_backend_cpu_free(ggml_backend_t backend) {
+     struct ggml_backend_cpu_context * cpu_ctx = (struct ggml_backend_cpu_context *)backend->context;
++    if (cpu_ctx->owned_threadpool) {
++        ggml_threadpool_free(cpu_ctx->owned_threadpool);
++    }
+     delete[] cpu_ctx->work_data;
+     delete cpu_ctx;
+     delete backend;
+@@ -132,7 +210,8 @@ static ggml_backend_graph_plan_t ggml_backend_cpu_graph_plan_create(ggml_backend
+ 
+     struct ggml_backend_plan_cpu * cpu_plan = new ggml_backend_plan_cpu;
+ 
+-    cpu_plan->cplan = ggml_graph_plan(cgraph, cpu_ctx->n_threads, cpu_ctx->threadpool);
++    ggml_threadpool_t tp = ggml_backend_cpu_get_or_create_threadpool(cpu_ctx);
++    cpu_plan->cplan = ggml_graph_plan(cgraph, cpu_ctx->n_threads, tp);
+     cpu_plan->cgraph = *cgraph; // FIXME: deep copy
+ 
+     if (cpu_plan->cplan.work_size > 0) {
+@@ -170,7 +249,8 @@ static enum ggml_status ggml_backend_cpu_graph_plan_compute(ggml_backend_t backe
+ static enum ggml_status ggml_backend_cpu_graph_compute(ggml_backend_t backend, struct ggml_cgraph * cgraph) {
+     struct ggml_backend_cpu_context * cpu_ctx = (struct ggml_backend_cpu_context *)backend->context;
+ 
+-    struct ggml_cplan cplan = ggml_graph_plan(cgraph, cpu_ctx->n_threads, cpu_ctx->threadpool);
++    ggml_threadpool_t tp = ggml_backend_cpu_get_or_create_threadpool(cpu_ctx);
++    struct ggml_cplan cplan = ggml_graph_plan(cgraph, cpu_ctx->n_threads, tp);
+ 
+     if (cpu_ctx->work_size < cplan.work_size) {
+         delete[] cpu_ctx->work_data;
+@@ -225,6 +305,8 @@ ggml_backend_t ggml_backend_cpu_init(void) {
+ 
+     ctx->n_threads           = GGML_DEFAULT_N_THREADS;
+     ctx->threadpool          = NULL;
++    ctx->owned_threadpool    = NULL;
++    ctx->owned_n_threads     = 0;
+     ctx->work_data           = NULL;
+     ctx->work_size           = 0;
+     ctx->abort_callback      = NULL;
+@@ -266,6 +348,9 @@ void ggml_backend_cpu_set_threadpool(ggml_backend_t backend_cpu, ggml_threadpool
+         // already had a different threadpool, pause/suspend it before switching
+         ggml_threadpool_pause(ctx->threadpool);
+     }
++    if (threadpool && ctx->owned_threadpool) {
++        ggml_threadpool_pause(ctx->owned_threadpool);
++    }
+     ctx->threadpool = threadpool;
+ }
+ 
+@@ -792,6 +877,18 @@ static void * ggml_backend_cpu_get_proc_address(ggml_backend_reg_t reg, const ch
+         return (void *)ggml_cpu_set_expert_ready_hook;
+     }
+ 
++#ifdef GGML_USE_CPU_REPACK
++    if (strcmp(name, "ggml_cpu_try_repack_dense_tensor") == 0) {
++        return (void *)ggml_cpu_try_repack_dense_tensor;
++    }
++    if (strcmp(name, "ggml_cpu_try_mali_q4_tensor") == 0) {
++        return (void *)ggml_cpu_try_mali_q4_tensor;
++    }
++    if (strcmp(name, "ggml_cpu_free_mali_q4_tensor") == 0) {
++        return (void *)ggml_cpu_free_mali_q4_tensor;
++    }
++#endif
++
+     return NULL;
+ 
+     GGML_UNUSED(reg);
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index 001c977..b7dde00 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -11393,6 +11393,71 @@ static void ggml_compute_forward_gated_delta_net_one_chunk(
+         // copy input state into the working buffer and operate in-place
+         // state layout [S_v, S_v, H, n_seqs]: seq iv3 starts at iv3 * state_seq_stride.
+         const float * s_in = state_in_base + iv3 * state_seq_stride + iv1 * S_v * S_v;
++
++        // Fast single-pass fused decode path (n_tokens == 1, K == 1, !src_pk, !kda):
++        // Each row j of s_out is 100% independent of all other rows -> read s_in ONCE,
++        // update & write s_out ONCE while hot in L1/registers, zero memcpy, 4x less DRAM traffic!
++        if (n_tokens == 1 && !src_pk && !kda && K == 1 && (S_v % 4) == 0) {
++            const float * q_d = (const float *)((const char *)src_q->data + iq3 * nbq3 + iq1 * nbq1);
++            const float * k_d = (const float *)((const char *)src_k->data + ik3 * nbk3 + ik1 * nbk1);
++            const float * v_d = (const float *)((const char *)src_v->data + iv3 * nbv3 + iv1 * nbv1);
++            const float beta_val = *(const float *)((const char *)src_beta->data + iv3 * nbb3 + iv1 * nbb1);
++            const float g_exp    = expf(*(const float *)((const char *)src_g->data + iv3 * nbg3 + iv1 * nbg1));
++            float * attn_data = attn_out_base + (iv3 * H + iv1) * S_v;
++
++#if defined(__ARM_NEON)
++            const float32x4_t vg = vdupq_n_f32(g_exp);
++            for (int64_t j = 0; j < S_v; ++j) {
++                const float * sr = s_in  + j * S_v;
++                float       * dr = s_out + j * S_v;
++                float32x4_t acc_k0 = vdupq_n_f32(0.0f);
++                float32x4_t acc_k1 = vdupq_n_f32(0.0f);
++                for (int64_t i = 0; i < S_v; i += 8) {
++                    float32x4_t s0 = vmulq_f32(vld1q_f32(sr + i),     vg);
++                    float32x4_t s1 = vmulq_f32(vld1q_f32(sr + i + 4), vg);
++                    acc_k0 = vfmaq_f32(acc_k0, s0, vld1q_f32(k_d + i));
++                    acc_k1 = vfmaq_f32(acc_k1, s1, vld1q_f32(k_d + i + 4));
++                    vst1q_f32(dr + i,     s0);
++                    vst1q_f32(dr + i + 4, s1);
++                }
++                const float sum_k = vaddvq_f32(vaddq_f32(acc_k0, acc_k1));
++                const float dj    = (v_d[j] - sum_k) * beta_val;
++                const float32x4_t vdj = vdupq_n_f32(dj);
++                float32x4_t acc_q0 = vdupq_n_f32(0.0f);
++                float32x4_t acc_q1 = vdupq_n_f32(0.0f);
++                for (int64_t i = 0; i < S_v; i += 8) {
++                    float32x4_t s0 = vfmaq_f32(vld1q_f32(dr + i),     vld1q_f32(k_d + i),     vdj);
++                    float32x4_t s1 = vfmaq_f32(vld1q_f32(dr + i + 4), vld1q_f32(k_d + i + 4), vdj);
++                    vst1q_f32(dr + i,     s0);
++                    vst1q_f32(dr + i + 4, s1);
++                    acc_q0 = vfmaq_f32(acc_q0, s0, vld1q_f32(q_d + i));
++                    acc_q1 = vfmaq_f32(acc_q1, s1, vld1q_f32(q_d + i + 4));
++                }
++                attn_data[j] = vaddvq_f32(vaddq_f32(acc_q0, acc_q1)) * scale;
++            }
++#else
++            for (int64_t j = 0; j < S_v; ++j) {
++                const float * sr = s_in  + j * S_v;
++                float       * dr = s_out + j * S_v;
++                float sum_k = 0.0f;
++                for (int64_t i = 0; i < S_v; ++i) {
++                    float sv = sr[i] * g_exp;
++                    dr[i] = sv;
++                    sum_k += sv * k_d[i];
++                }
++                const float dj = (v_d[j] - sum_k) * beta_val;
++                float sum_q = 0.0f;
++                for (int64_t i = 0; i < S_v; ++i) {
++                    float sv = dr[i] + dj * k_d[i];
++                    dr[i] = sv;
++                    sum_q += sv * q_d[i];
++                }
++                attn_data[j] = sum_q * scale;
++            }
++#endif
++            continue;
++        }
++
+         memcpy(s_out, s_in, S_v * S_v * sizeof(float));
+ 
+         if (src_pk) {
+@@ -11511,12 +11576,10 @@ static void ggml_compute_forward_gated_delta_net_f32(
+     int nth = params->nth;
+     int ith = params->ith;
+ 
+-    // 4x chunks per thread
+-    int nth_scaled = nth * 4;
+-    int64_t chunk_size = (nr + nth_scaled - 1) / nth_scaled;
+-    int64_t nchunk     = (nr + chunk_size - 1) / chunk_size;
++    // Fine-grained 1-head chunks for big.LITTLE dynamic work-stealing
++    int64_t nchunk     = nr;
+ 
+-    if (nth == 1 || nchunk < nth || disable_chunking) {
++    if (nth == 1 || disable_chunking) {
+       nchunk = nth;
+     }
+ 
+diff --git a/ggml/src/ggml-cpu/repack.cpp b/ggml/src/ggml-cpu/repack.cpp
+index f515c57..9c9a1e3 100644
+--- a/ggml/src/ggml-cpu/repack.cpp
++++ b/ggml/src/ggml-cpu/repack.cpp
+@@ -15,6 +15,13 @@
+ #include <cstring>
+ #include <cassert>
+ #include <cstdio>  // for GGML_ASSERT
++#include <cstdlib>
++#include <mutex>
++#include <vector>
++#include <algorithm>
++#if defined(__ANDROID__) && defined(__aarch64__)
++#include <dlfcn.h>
++#endif
+ 
+ #include "repack.h"
+ 
+@@ -4708,10 +4715,10 @@ template <typename BLOC_TYPE, int64_t INTER_SIZE, int64_t NB_COLS, ggml_type PAR
+         // disable for NUMA
+         const bool disable_chunking = ggml_is_numa();
+ 
+-        // 4x chunks per thread
++        // 8x chunks per thread for fine-grained big.LITTLE dynamic work-stealing
+         const int64_t nr0 = ggml_nrows(op->src[0]);
+ 
+-        int     nth_scaled  = nth * 4;
++        int     nth_scaled  = nth * 8;
+         int64_t chunk_size0 = (nr0 + nth_scaled - 1) / nth_scaled;
+         int64_t nchunk0     = (nr0 + chunk_size0 - 1) / chunk_size0;
+ 
+@@ -5210,13 +5217,512 @@ static size_t ggml_backend_cpu_repack_buffer_type_get_alignment(ggml_backend_buf
+ }
+ 
+ namespace ggml::cpu::repack {
++
++#if defined(__ANDROID__) && defined(__aarch64__)
++namespace mali_q4 {
++
++typedef int32_t  cl_int;
++typedef uint32_t cl_uint;
++typedef uint64_t cl_ulong;
++typedef void *   cl_platform_id;
++typedef void *   cl_device_id;
++typedef void *   cl_context;
++typedef void *   cl_command_queue;
++typedef void *   cl_mem;
++typedef void *   cl_program;
++typedef void *   cl_kernel;
++typedef void *   cl_event;
++
++static constexpr cl_ulong MALI_CL_MEM_WRITE_ONLY     = (1u << 1);
++static constexpr cl_ulong MALI_CL_MEM_READ_ONLY      = (1u << 2);
++static constexpr cl_ulong MALI_CL_MEM_ALLOC_HOST_PTR = (1u << 4);
++static constexpr cl_ulong MALI_CL_MAP_READ           = (1u << 0);
++static constexpr cl_ulong MALI_CL_MAP_WRITE          = (1u << 1);
++
++static const char * k_mali_q4_src = R"(
++#pragma OPENCL EXTENSION cl_khr_fp16 : enable
++#pragma OPENCL EXTENSION cl_arm_integer_dot_product_accumulate_int8 : enable
++
++__kernel void q4_0_tiled_dp4a(
++    __global const uint4*   W_qs,
++    __global const half*    W_d,
++    __global const char4*   x_q8,
++    __global const float*   x_d,
++    __global const int*     x_sum8,
++    __global float*         y,
++    int K_blocks,
++    int M)
++{
++    int lid = get_local_id(0);
++    int gid = get_group_id(0);
++    int row = gid * 64 + lid;
++    if (row >= M) return;
++    ulong base = ((ulong)gid * (ulong)K_blocks) * 64ul + (ulong)lid;
++    float sum = 0.f;
++    const uint mask4 = 0x0F0F0F0Fu;
++
++    for (int b = 0; b < K_blocks; b++) {
++        ulong idx = base + (ulong)b * 64ul;
++        uint4 w = W_qs[idx];
++        uint4 wl = w & mask4;
++        uint4 wh = (w >> 4) & mask4;
++        float d = (float)W_d[idx] * x_d[b];
++
++        int acc = -x_sum8[b];
++        acc = arm_dot_acc(as_char4(wl.s0), x_q8[b * 8 + 0], acc);
++        acc = arm_dot_acc(as_char4(wl.s1), x_q8[b * 8 + 1], acc);
++        acc = arm_dot_acc(as_char4(wl.s2), x_q8[b * 8 + 2], acc);
++        acc = arm_dot_acc(as_char4(wl.s3), x_q8[b * 8 + 3], acc);
++        acc = arm_dot_acc(as_char4(wh.s0), x_q8[b * 8 + 4], acc);
++        acc = arm_dot_acc(as_char4(wh.s1), x_q8[b * 8 + 5], acc);
++        acc = arm_dot_acc(as_char4(wh.s2), x_q8[b * 8 + 6], acc);
++        acc = arm_dot_acc(as_char4(wh.s3), x_q8[b * 8 + 7], acc);
++        sum += (float)acc * d;
++    }
++    y[row] = sum;
++}
++
++__kernel void q4_0_tiled_gemm4(
++    __global const uint4*   W_qs,
++    __global const half*    W_d,
++    __global const char4*   X_q8,
++    __global const float*   X_d,
++    __global const int*     X_sum8,
++    __global float*         Y,
++    int K_blocks,
++    int M)
++{
++    int lid = get_local_id(0);
++    int gid = get_group_id(0);
++    int row = gid * 64 + lid;
++    if (row >= M) return;
++    ulong base = ((ulong)gid * (ulong)K_blocks) * 64ul + (ulong)lid;
++    float s0 = 0.f, s1 = 0.f, s2 = 0.f, s3 = 0.f;
++    const uint mask4 = 0x0F0F0F0Fu;
++    int kb8 = K_blocks * 8;
++
++    for (int b = 0; b < K_blocks; b++) {
++        ulong idx = base + (ulong)b * 64ul;
++        uint4 w = W_qs[idx];
++        uint4 wl = w & mask4;
++        uint4 wh = (w >> 4) & mask4;
++        char4 l0 = as_char4(wl.s0), l1 = as_char4(wl.s1), l2 = as_char4(wl.s2), l3 = as_char4(wl.s3);
++        char4 h0 = as_char4(wh.s0), h1 = as_char4(wh.s1), h2 = as_char4(wh.s2), h3 = as_char4(wh.s3);
++        float wd = (float)W_d[idx];
++
++        #define TOK(t, sf) { \
++            int xoff = (t) * kb8 + b * 8; \
++            int acc = -X_sum8[(t) * K_blocks + b]; \
++            acc = arm_dot_acc(l0, X_q8[xoff + 0], acc); \
++            acc = arm_dot_acc(l1, X_q8[xoff + 1], acc); \
++            acc = arm_dot_acc(l2, X_q8[xoff + 2], acc); \
++            acc = arm_dot_acc(l3, X_q8[xoff + 3], acc); \
++            acc = arm_dot_acc(h0, X_q8[xoff + 4], acc); \
++            acc = arm_dot_acc(h1, X_q8[xoff + 5], acc); \
++            acc = arm_dot_acc(h2, X_q8[xoff + 6], acc); \
++            acc = arm_dot_acc(h3, X_q8[xoff + 7], acc); \
++            sf += (float)acc * (wd * X_d[(t) * K_blocks + b]); \
++        }
++        TOK(0, s0); TOK(1, s1); TOK(2, s2); TOK(3, s3);
++        #undef TOK
++    }
++    Y[0 * M + row] = s0;
++    Y[1 * M + row] = s1;
++    Y[2 * M + row] = s2;
++    Y[3 * M + row] = s3;
++}
++)";
++
++struct MaliRuntime {
++    bool initialized = false;
++    bool ok = false;
++    std::mutex mtx;
++
++    void * lib = nullptr;
++    cl_int (*clGetPlatformIDs)(cl_uint, cl_platform_id *, cl_uint *) = nullptr;
++    cl_int (*clGetDeviceIDs)(cl_platform_id, cl_ulong, cl_uint, cl_device_id *, cl_uint *) = nullptr;
++    cl_int (*clGetDeviceInfo)(cl_device_id, cl_uint, size_t, void *, size_t *) = nullptr;
++    cl_context (*clCreateContext)(const intptr_t *, cl_uint, const cl_device_id *, void *, void *, cl_int *) = nullptr;
++    cl_command_queue (*clCreateCommandQueue)(cl_context, cl_device_id, cl_ulong, cl_int *) = nullptr;
++    cl_mem (*clCreateBuffer)(cl_context, cl_ulong, size_t, void *, cl_int *) = nullptr;
++    cl_int (*clReleaseMemObject)(cl_mem) = nullptr;
++    void * (*clEnqueueMapBuffer)(cl_command_queue, cl_mem, cl_uint, cl_ulong, size_t, size_t, cl_uint, const cl_event *, cl_event *, cl_int *) = nullptr;
++    cl_int (*clEnqueueUnmapMemObject)(cl_command_queue, cl_mem, void *, cl_uint, const cl_event *, cl_event *) = nullptr;
++    cl_int (*clEnqueueWriteBuffer)(cl_command_queue, cl_mem, cl_uint, size_t, size_t, const void *, cl_uint, const cl_event *, cl_event *) = nullptr;
++    cl_int (*clEnqueueReadBuffer)(cl_command_queue, cl_mem, cl_uint, size_t, size_t, void *, cl_uint, const cl_event *, cl_event *) = nullptr;
++    cl_program (*clCreateProgramWithSource)(cl_context, cl_uint, const char **, const size_t *, cl_int *) = nullptr;
++    cl_int (*clBuildProgram)(cl_program, cl_uint, const cl_device_id *, const char *, void *, void *) = nullptr;
++    cl_kernel (*clCreateKernel)(cl_program, const char *, cl_int *) = nullptr;
++    cl_int (*clSetKernelArg)(cl_kernel, cl_uint, size_t, const void *) = nullptr;
++    cl_int (*clEnqueueNDRangeKernel)(cl_command_queue, cl_kernel, cl_uint, const size_t *, const size_t *, const size_t *, cl_uint, const cl_event *, cl_event *) = nullptr;
++    cl_int (*clFinish)(cl_command_queue) = nullptr;
++
++    cl_context ctx = nullptr;
++    cl_command_queue q = nullptr;
++    cl_program prog = nullptr;
++    cl_kernel k_gemv = nullptr;
++    cl_kernel k_gemm4 = nullptr;
++
++    // Reusable staging buffers for activations and outputs (ALLOC_HOST_PTR)
++    cl_mem b_xq = nullptr;
++    cl_mem b_xd = nullptr;
++    cl_mem b_xs = nullptr;
++    cl_mem b_y  = nullptr;
++    std::vector<int8_t>  h_xq;
++    std::vector<float>   h_xd;
++    std::vector<int32_t> h_xs;
++    size_t cap_k = 0;
++    size_t cap_m = 0;
++
++    bool init_locked() {
++        if (initialized) return ok;
++        initialized = true;
++        const char * env = std::getenv("BMOE_MALI");
++        if (env && env[0] == '0') return false;
++
++        lib = dlopen("/vendor/lib64/libOpenCL.so", RTLD_NOW);
++        if (!lib) lib = dlopen("libOpenCL.so", RTLD_NOW);
++        if (!lib) return false;
++
++        #define LOAD_CL(fn) fn = (decltype(fn)) dlsym(lib, #fn); if (!fn) return false;
++        LOAD_CL(clGetPlatformIDs);
++        LOAD_CL(clGetDeviceIDs);
++        LOAD_CL(clGetDeviceInfo);
++        LOAD_CL(clCreateContext);
++        LOAD_CL(clCreateCommandQueue);
++        LOAD_CL(clCreateBuffer);
++        LOAD_CL(clReleaseMemObject);
++        LOAD_CL(clEnqueueMapBuffer);
++        LOAD_CL(clEnqueueUnmapMemObject);
++        LOAD_CL(clEnqueueWriteBuffer);
++        LOAD_CL(clEnqueueReadBuffer);
++        LOAD_CL(clCreateProgramWithSource);
++        LOAD_CL(clBuildProgram);
++        LOAD_CL(clCreateKernel);
++        LOAD_CL(clSetKernelArg);
++        LOAD_CL(clEnqueueNDRangeKernel);
++        LOAD_CL(clFinish);
++        #undef LOAD_CL
++
++        cl_platform_id plat = nullptr; cl_uint np = 0;
++        if (clGetPlatformIDs(1, &plat, &np) != 0 || np == 0) return false;
++        cl_device_id dev = nullptr; cl_uint nd = 0;
++        if (clGetDeviceIDs(plat, 4 /*GPU*/, 1, &dev, &nd) != 0 || nd == 0) return false;
++
++        char exts[4096] = {0};
++        if (clGetDeviceInfo(dev, 0x1030 /*CL_DEVICE_EXTENSIONS*/, sizeof(exts) - 1, exts, nullptr) != 0) return false;
++        if (!std::strstr(exts, "cl_khr_fp16") || !std::strstr(exts, "cl_arm_integer_dot_product_accumulate_int8")) {
++            return false;
++        }
++
++        cl_int err = 0;
++        ctx = clCreateContext(nullptr, 1, &dev, nullptr, nullptr, &err);
++        if (!ctx || err != 0) return false;
++        q = clCreateCommandQueue(ctx, dev, 0, &err);
++        if (!q || err != 0) return false;
++
++        const char * srcs[1] = { k_mali_q4_src };
++        prog = clCreateProgramWithSource(ctx, 1, srcs, nullptr, &err);
++        if (!prog || err != 0) return false;
++        if (clBuildProgram(prog, 1, &dev, "-cl-std=CL2.0 -cl-fast-relaxed-math", nullptr, nullptr) != 0) {
++            return false;
++        }
++        k_gemv  = clCreateKernel(prog, "q4_0_tiled_dp4a", &err);
++        if (!k_gemv || err != 0) return false;
++        k_gemm4 = clCreateKernel(prog, "q4_0_tiled_gemm4", &err);
++        if (!k_gemm4 || err != 0) return false;
++
++        ok = true;
++        return true;
++    }
++
++    bool ensure_staging_locked(size_t K, size_t M) {
++        cl_int err = 0;
++        if (K > cap_k) {
++            if (b_xq) clReleaseMemObject(b_xq);
++            if (b_xd) clReleaseMemObject(b_xd);
++            if (b_xs) clReleaseMemObject(b_xs);
++            size_t nk = std::max<size_t>(K, 4096);
++            size_t kb = nk / 32;
++            b_xq = clCreateBuffer(ctx, MALI_CL_MEM_READ_ONLY | MALI_CL_MEM_ALLOC_HOST_PTR, 4 * nk, nullptr, &err);
++            b_xd = clCreateBuffer(ctx, MALI_CL_MEM_READ_ONLY | MALI_CL_MEM_ALLOC_HOST_PTR, 4 * kb * sizeof(float), nullptr, &err);
++            b_xs = clCreateBuffer(ctx, MALI_CL_MEM_READ_ONLY | MALI_CL_MEM_ALLOC_HOST_PTR, 4 * kb * sizeof(int32_t), nullptr, &err);
++            if (!b_xq || !b_xd || !b_xs || err != 0) return false;
++            h_xq.resize(4 * nk);
++            h_xd.resize(4 * kb);
++            h_xs.resize(4 * kb);
++            cap_k = nk;
++        }
++        if (M > cap_m) {
++            if (b_y) clReleaseMemObject(b_y);
++            size_t nm = std::max<size_t>(M, 262144);
++            b_y = clCreateBuffer(ctx, MALI_CL_MEM_WRITE_ONLY | MALI_CL_MEM_ALLOC_HOST_PTR, 4 * nm * sizeof(float), nullptr, &err);
++            if (!b_y || err != 0) return false;
++            cap_m = nm;
++        }
++        return true;
++    }
++};
++
++static MaliRuntime & rt() {
++    static MaliRuntime instance;
++    return instance;
++}
++
++static inline void quantize_x_q8_0(const float * x, int Kb, int8_t * x_q8, float * x_d, int32_t * x_sum8) {
++    for (int b = 0; b < Kb; ++b) {
++        const float * xp = x + b * 32;
++        float amax = 0.0f;
++        for (int j = 0; j < 32; ++j) {
++            float v = fabsf(xp[j]);
++            if (v > amax) amax = v;
++        }
++        const float d  = amax / 127.0f;
++        const float id = d > 0.0f ? 1.0f / d : 0.0f;
++        x_d[b] = d;
++        int32_t sum = 0;
++        for (int j = 0; j < 32; ++j) {
++            int q = nearest_int(xp[j] * id);
++            if (q >  127) q =  127;
++            if (q < -128) q = -128;
++            x_q8[b * 32 + j] = (int8_t) q;
++            sum += q;
++        }
++        x_sum8[b] = sum * 8;
++    }
++}
++
++class MaliQ4TensorTraits : public ggml::cpu::tensor_traits {
++public:
++    cl_mem b_qs = nullptr;
++    cl_mem b_d  = nullptr;
++    int K = 0;
++    int M = 0;
++    int M_pad = 0;
++
++    ~MaliQ4TensorTraits() override {
++        auto & r = rt();
++        std::lock_guard<std::mutex> lk(r.mtx);
++        if (b_qs && r.clReleaseMemObject) r.clReleaseMemObject(b_qs);
++        if (b_d  && r.clReleaseMemObject) r.clReleaseMemObject(b_d);
++    }
++
++    bool work_size(int, const struct ggml_tensor *, size_t & size) override {
++        size = 0;
++        return true;
++    }
++
++    bool compute_forward(struct ggml_compute_params * params, struct ggml_tensor * op) override {
++        if (op->op != GGML_OP_MUL_MAT) return false;
++        if (params->ith != 0) return true;
++
++        const struct ggml_tensor * src1 = op->src[1];
++        const int ne11 = (int) src1->ne[1];
++        const int Kb = K / 32;
++
++        auto & r = rt();
++        std::lock_guard<std::mutex> lk(r.mtx);
++        if (!r.ok || !r.ensure_staging_locked((size_t) K, (size_t) M_pad)) return false;
++
++        cl_int err = 0;
++        size_t gs = (size_t) M_pad;
++        size_t ls = 64;
++
++        int t = 0;
++        while (t + 4 <= ne11) {
++            for (int u = 0; u < 4; ++u) {
++                const float * row_x = (const float *) ((const char *) src1->data + (size_t)(t + u) * src1->nb[1]);
++                quantize_x_q8_0(row_x, Kb, r.h_xq.data() + u * K, r.h_xd.data() + u * Kb, r.h_xs.data() + u * Kb);
++            }
++            r.clEnqueueWriteBuffer(r.q, r.b_xq, 0, 0, (size_t) 4 * K, r.h_xq.data(), 0, nullptr, nullptr);
++            r.clEnqueueWriteBuffer(r.q, r.b_xd, 0, 0, (size_t) 4 * Kb * sizeof(float), r.h_xd.data(), 0, nullptr, nullptr);
++            r.clEnqueueWriteBuffer(r.q, r.b_xs, 0, 0, (size_t) 4 * Kb * sizeof(int32_t), r.h_xs.data(), 0, nullptr, nullptr);
++
++            r.clSetKernelArg(r.k_gemm4, 0, sizeof(cl_mem), &b_qs);
++            r.clSetKernelArg(r.k_gemm4, 1, sizeof(cl_mem), &b_d);
++            r.clSetKernelArg(r.k_gemm4, 2, sizeof(cl_mem), &r.b_xq);
++            r.clSetKernelArg(r.k_gemm4, 3, sizeof(cl_mem), &r.b_xd);
++            r.clSetKernelArg(r.k_gemm4, 4, sizeof(cl_mem), &r.b_xs);
++            r.clSetKernelArg(r.k_gemm4, 5, sizeof(cl_mem), &r.b_y);
++            r.clSetKernelArg(r.k_gemm4, 6, sizeof(int), &Kb);
++            r.clSetKernelArg(r.k_gemm4, 7, sizeof(int), &M);
++            r.clEnqueueNDRangeKernel(r.q, r.k_gemm4, 1, nullptr, &gs, &ls, 0, nullptr, nullptr);
++
++            if (op->nb[1] == (size_t) M * sizeof(float)) {
++                float * dst0 = (float *) ((char *) op->data + (size_t) t * op->nb[1]);
++                r.clEnqueueReadBuffer(r.q, r.b_y, 1, 0, (size_t) 4 * M * sizeof(float), dst0, 0, nullptr, nullptr);
++            } else {
++                float * py = (float *) r.clEnqueueMapBuffer(r.q, r.b_y, 1, MALI_CL_MAP_READ, 0, (size_t) 4 * M * sizeof(float), 0, nullptr, nullptr, &err);
++                for (int u = 0; u < 4; ++u) {
++                    float * dst_row = (float *) ((char *) op->data + (size_t)(t + u) * op->nb[1]);
++                    std::memcpy(dst_row, py + (size_t) u * M, (size_t) M * sizeof(float));
++                }
++                r.clEnqueueUnmapMemObject(r.q, r.b_y, py, 0, nullptr, nullptr);
++            }
++            t += 4;
++        }
++        while (t < ne11) {
++            const float * row_x = (const float *) ((const char *) src1->data + (size_t) t * src1->nb[1]);
++            quantize_x_q8_0(row_x, Kb, r.h_xq.data(), r.h_xd.data(), r.h_xs.data());
++            r.clEnqueueWriteBuffer(r.q, r.b_xq, 0, 0, (size_t) K, r.h_xq.data(), 0, nullptr, nullptr);
++            r.clEnqueueWriteBuffer(r.q, r.b_xd, 0, 0, (size_t) Kb * sizeof(float), r.h_xd.data(), 0, nullptr, nullptr);
++            r.clEnqueueWriteBuffer(r.q, r.b_xs, 0, 0, (size_t) Kb * sizeof(int32_t), r.h_xs.data(), 0, nullptr, nullptr);
++
++            r.clSetKernelArg(r.k_gemv, 0, sizeof(cl_mem), &b_qs);
++            r.clSetKernelArg(r.k_gemv, 1, sizeof(cl_mem), &b_d);
++            r.clSetKernelArg(r.k_gemv, 2, sizeof(cl_mem), &r.b_xq);
++            r.clSetKernelArg(r.k_gemv, 3, sizeof(cl_mem), &r.b_xd);
++            r.clSetKernelArg(r.k_gemv, 4, sizeof(cl_mem), &r.b_xs);
++            r.clSetKernelArg(r.k_gemv, 5, sizeof(cl_mem), &r.b_y);
++            r.clSetKernelArg(r.k_gemv, 6, sizeof(int), &Kb);
++            r.clSetKernelArg(r.k_gemv, 7, sizeof(int), &M);
++            r.clEnqueueNDRangeKernel(r.q, r.k_gemv, 1, nullptr, &gs, &ls, 0, nullptr, nullptr);
++
++            float * dst_row = (float *) ((char *) op->data + (size_t) t * op->nb[1]);
++            r.clEnqueueReadBuffer(r.q, r.b_y, 1, 0, (size_t) M * sizeof(float), dst_row, 0, nullptr, nullptr);
++            t += 1;
++        }
++        return true;
++    }
++};
++
++static std::mutex g_reg_mtx;
++static std::vector<MaliQ4TensorTraits *> g_reg;
++
++static bool is_registered(const void * ptr) {
++    if (!ptr) return false;
++    std::lock_guard<std::mutex> lk(g_reg_mtx);
++    for (const auto * p : g_reg) {
++        if ((const void *) p == ptr) return true;
++    }
++    return false;
++}
++
++static bool try_upload(struct ggml_tensor * t, const void * src_data, size_t size) {
++    if (!t || !src_data || t->type != GGML_TYPE_Q4_0 || ggml_n_dims(t) != 2 || size != ggml_nbytes(t)) {
++        return false;
++    }
++    const int K = (int) t->ne[0];
++    const int M = (int) t->ne[1];
++    if (K <= 0 || M <= 0 || (K % 32) != 0) return false;
++    const int Kb = K / 32;
++    const int M_pad = (M + 63) & ~63;
++    const int n_tiles = M_pad / 64;
++
++    auto & r = rt();
++    std::lock_guard<std::mutex> lk(r.mtx);
++    if (!r.init_locked()) return false;
++    if (!r.ensure_staging_locked((size_t) K, (size_t) M_pad)) return false;
++
++    const size_t qs_bytes = (size_t) M_pad * (size_t) Kb * 16;
++    const size_t d_bytes  = (size_t) M_pad * (size_t) Kb * 2;
++    cl_int err = 0;
++    cl_mem b_qs = r.clCreateBuffer(r.ctx, MALI_CL_MEM_READ_ONLY | MALI_CL_MEM_ALLOC_HOST_PTR, qs_bytes, nullptr, &err);
++    if (!b_qs || err != 0) return false;
++    cl_mem b_d  = r.clCreateBuffer(r.ctx, MALI_CL_MEM_READ_ONLY | MALI_CL_MEM_ALLOC_HOST_PTR, d_bytes,  nullptr, &err);
++    if (!b_d || err != 0) {
++        r.clReleaseMemObject(b_qs);
++        return false;
++    }
++
++    uint8_t  * dst_qs = (uint8_t  *) r.clEnqueueMapBuffer(r.q, b_qs, 1, MALI_CL_MAP_WRITE, 0, qs_bytes, 0, nullptr, nullptr, &err);
++    uint16_t * dst_d  = (uint16_t *) r.clEnqueueMapBuffer(r.q, b_d,  1, MALI_CL_MAP_WRITE, 0, d_bytes,  0, nullptr, nullptr, &err);
++    if (!dst_qs || !dst_d || err != 0) {
++        if (dst_qs) r.clEnqueueUnmapMemObject(r.q, b_qs, dst_qs, 0, nullptr, nullptr);
++        if (dst_d)  r.clEnqueueUnmapMemObject(r.q, b_d,  dst_d,  0, nullptr, nullptr);
++        r.clReleaseMemObject(b_qs);
++        r.clReleaseMemObject(b_d);
++        return false;
++    }
++
++    // Repack GGUF block_q4_0 [M][Kb] -> tiled SoA [n_tiles][Kb][64]
++    const block_q4_0 * src = (const block_q4_0 *) src_data;
++    for (int tile = 0; tile < n_tiles; ++tile) {
++        const size_t tile_base = (size_t) tile * (size_t) Kb * 64;
++        for (int lid = 0; lid < 64; ++lid) {
++            const int row = tile * 64 + lid;
++            if (row < M) {
++                const block_q4_0 * srow = src + (size_t) row * (size_t) Kb;
++                for (int b = 0; b < Kb; ++b) {
++                    const size_t idx = tile_base + (size_t) b * 64 + (size_t) lid;
++                    std::memcpy(dst_qs + idx * 16, srow[b].qs, 16);
++                    std::memcpy(dst_d + idx, &srow[b].d, 2);
++                }
++            } else {
++                for (int b = 0; b < Kb; ++b) {
++                    const size_t idx = tile_base + (size_t) b * 64 + (size_t) lid;
++                    std::memset(dst_qs + idx * 16, 0, 16);
++                    dst_d[idx] = 0;
++                }
++            }
++        }
++    }
++
++    r.clEnqueueUnmapMemObject(r.q, b_qs, dst_qs, 0, nullptr, nullptr);
++    r.clEnqueueUnmapMemObject(r.q, b_d,  dst_d,  0, nullptr, nullptr);
++    r.clFinish(r.q);
++
++    auto * traits = new MaliQ4TensorTraits();
++    traits->b_qs  = b_qs;
++    traits->b_d   = b_d;
++    traits->K     = K;
++    traits->M     = M;
++    traits->M_pad = M_pad;
++
++    {
++        std::lock_guard<std::mutex> glk(g_reg_mtx);
++        g_reg.push_back(traits);
++    }
++    t->extra = (void *) traits;
++    return true;
++}
++
++static void free_tensor(struct ggml_tensor * t) {
++    if (!t || !t->extra) return;
++    MaliQ4TensorTraits * found = nullptr;
++    {
++        std::lock_guard<std::mutex> glk(g_reg_mtx);
++        for (auto it = g_reg.begin(); it != g_reg.end(); ++it) {
++            if ((void *) (*it) == t->extra) {
++                found = *it;
++                g_reg.erase(it);
++                break;
++            }
++        }
++    }
++    if (found) {
++        t->extra = nullptr;
++        delete found;
++    }
++}
++
++}  // namespace mali_q4
++#endif
++
+ class extra_buffer_type : ggml::cpu::extra_buffer_type {
+     bool supports_op(ggml_backend_dev_t, const struct ggml_tensor * op) override {
++#if defined(__ANDROID__) && defined(__aarch64__)
++        if (op->op == GGML_OP_MUL_MAT &&
++            op->src[2] == nullptr &&
++            ggml_n_dims(op->src[0]) == 2 &&
++            op->src[0]->ne[2] == 1 && op->src[0]->ne[3] == 1 &&
++            op->src[1]->ne[2] == 1 && op->src[1]->ne[3] == 1 &&
++            op->ne[2] == 1 && op->ne[3] == 1 &&
++            op->src[1]->type == GGML_TYPE_F32 &&
++            (!op->src[1]->buffer || ggml_backend_buft_is_host(op->src[1]->buffer->buft)) &&
++            mali_q4::is_registered(op->src[0]->extra)) {
++            return true;
++        }
++#endif
+         if (    op->op == GGML_OP_MUL_MAT &&
++                op->src[2] == nullptr &&
+                 op->src[0]->buffer &&
+                 (ggml_n_dims(op->src[0]) == 2) &&
+-                op->src[0]->buffer->buft == ggml_backend_cpu_repack_buffer_type() &&
+-                ggml_repack_get_optimal_repack_type(op->src[0])
++                op->src[0]->ne[3] == 1 && op->src[1]->ne[3] == 1 && op->ne[3] == 1 &&
++                ggml_repack_get_optimal_repack_type(op->src[0]) &&
++                (op->src[0]->buffer->buft == ggml_backend_cpu_repack_buffer_type() ||
++                 (op->src[0]->extra != nullptr &&
++                  op->src[0]->extra == (const void *) ggml_repack_get_optimal_repack_type(op->src[0])))
+                 ) {
+             if (op->src[1]->buffer && !ggml_backend_buft_is_host(op->src[1]->buffer->buft)) {
+                 return false;
+@@ -5248,16 +5754,78 @@ class extra_buffer_type : ggml::cpu::extra_buffer_type {
+     }
+ 
+     ggml::cpu::tensor_traits * get_tensor_traits(const struct ggml_tensor * op) override {
++#if defined(__ANDROID__) && defined(__aarch64__)
++        if (op->op == GGML_OP_MUL_MAT &&
++            op->src[2] == nullptr &&
++            ggml_n_dims(op->src[0]) == 2 &&
++            op->src[0]->ne[2] == 1 && op->src[0]->ne[3] == 1 &&
++            op->src[1]->ne[2] == 1 && op->src[1]->ne[3] == 1 &&
++            op->ne[2] == 1 && op->ne[3] == 1 &&
++            op->src[1]->type == GGML_TYPE_F32 &&
++            (!op->src[1]->buffer || ggml_backend_buft_is_host(op->src[1]->buffer->buft)) &&
++            mali_q4::is_registered(op->src[0]->extra)) {
++            return (ggml::cpu::tensor_traits *) op->src[0]->extra;
++        }
++#endif
+         if (op->op == GGML_OP_MUL_MAT || op->op == GGML_OP_MUL_MAT_ID) {
+             if (op->src[0]->buffer && op->src[0]->buffer->buft == ggml_backend_cpu_repack_buffer_type()) {
+                 return (ggml::cpu::tensor_traits *) op->src[0]->extra;
+             }
++            if (op->op == GGML_OP_MUL_MAT &&
++                op->src[2] == nullptr &&
++                ggml_n_dims(op->src[0]) == 2 &&
++                op->src[1]->type == GGML_TYPE_F32 &&
++                op->src[0]->ne[3] == 1 && op->src[1]->ne[3] == 1 && op->ne[3] == 1 &&
++                (!op->src[1]->buffer || ggml_backend_buft_is_host(op->src[1]->buffer->buft)) &&
++                op->src[0]->extra != nullptr) {
++                const auto * opt = ggml_repack_get_optimal_repack_type(op->src[0]);
++                if (opt && op->src[0]->extra == (const void *) opt) {
++                    return const_cast<ggml::cpu::tensor_traits *>(opt);
++                }
++            }
+         }
+         return nullptr;
+     }
+ };
+ }  // namespace ggml::cpu::repack
+ 
++extern "C" bool ggml_cpu_try_mali_q4_tensor(struct ggml_tensor * t, const void * src_data, size_t size) {
++#if defined(__ANDROID__) && defined(__aarch64__)
++    return ggml::cpu::repack::mali_q4::try_upload(t, src_data, size);
++#else
++    GGML_UNUSED(t); GGML_UNUSED(src_data); GGML_UNUSED(size);
++    return false;
++#endif
++}
++
++extern "C" void ggml_cpu_free_mali_q4_tensor(struct ggml_tensor * t) {
++#if defined(__ANDROID__) && defined(__aarch64__)
++    ggml::cpu::repack::mali_q4::free_tensor(t);
++#else
++    GGML_UNUSED(t);
++#endif
++}
++
++extern "C" bool ggml_cpu_try_repack_dense_tensor(struct ggml_tensor * t, void * dst_buf, const void * src_data, size_t size) {
++    if (!t || !dst_buf || !src_data || ggml_n_dims(t) != 2 || size != ggml_nbytes(t)) {
++        return false;
++    }
++    const auto * opt = ggml_repack_get_optimal_repack_type(t);
++    if (!opt) {
++        return false;
++    }
++    auto * base = const_cast<ggml::cpu::repack::tensor_traits_base *>(
++        static_cast<const ggml::cpu::repack::tensor_traits_base *>(opt));
++    void * prev_data = t->data;
++    t->data = dst_buf;
++    if (base->repack(t, src_data, size) != 0) {
++        t->data = prev_data;
++        return false;
++    }
++    t->extra = const_cast<ggml::cpu::tensor_traits *>(opt);
++    return true;
++}
++
+ ggml_backend_buffer_type_t ggml_backend_cpu_repack_buffer_type(void) {
+     static struct ggml_backend_buffer_type ggml_backend_cpu_buffer_type_repack = {
+         /* .iface    = */ {
+diff --git a/ggml/src/ggml-cpu/repack.h b/ggml/src/ggml-cpu/repack.h
+index fc6715c..bc561c8 100644
+--- a/ggml/src/ggml-cpu/repack.h
++++ b/ggml/src/ggml-cpu/repack.h
+@@ -10,6 +10,16 @@
+ 
+ ggml_backend_buffer_type_t ggml_backend_cpu_repack_buffer_type(void);
+ 
++#if defined(__cplusplus)
++extern "C" {
++#endif
++bool ggml_cpu_try_repack_dense_tensor(struct ggml_tensor * t, void * dst_buf, const void * src_data, size_t size);
++bool ggml_cpu_try_mali_q4_tensor(struct ggml_tensor * t, const void * src_data, size_t size);
++void ggml_cpu_free_mali_q4_tensor(struct ggml_tensor * t);
++#if defined(__cplusplus)
++}
++#endif
++
+ template <int K> constexpr int QK_0() {
+     if constexpr (K == 1) {
+         return QK1_0;
