@@ -23,12 +23,27 @@ Full hardware recon, UFS 2.1 `O_DIRECT` benchmarks (`813 MiB/s` idle / `665 MiB/
 4. **Sparse `mmap` for the `10.99 GiB` 20B engram table (`per_layer_token_embd`):** Left mapped with `MADV_RANDOM` (~`12–18` major page faults/token).
 5. **Stock non-root RAM trim:** `scripts/s8-trim-ram.ps1` stops idle background apps (`am kill-all` + `am force-stop`), freeing `~2.33 GiB` RAM cleanly with no bootloader unlock or root needed.
 
-## Quick Usage (Phone Connected via USB)
+## Live On-Device Demo Chat UI (Phone Browser + Real-Time Hardware Telemetry)
+
+Run a standalone Obsidian Glass mobile chat interface directly on your Galaxy S8 (`bmoe-server` + offline `ui/` with self-hosted **Instrument Sans** & **DM Sans** fonts) showing live `tok/s` sparkline, `224 MiB/tok` UFS 2.1 flash streaming, 4 GB RAM gauge (`~1.77 / 3.6 GB`), and Compute-vs-Flash overlap while Qwen4-35B-A3B streams tokens in real time:
+
+```powershell
+# Start Qwen4-35B-A3B server on the S8 (port 8787) and auto-open in Chrome on the phone
+.\scripts\start-demo-s8.ps1
+
+# Stop the background server when done
+.\scripts\start-demo-s8.ps1 -Stop
+```
+
+- **On the Galaxy S8:** Open `http://127.0.0.1:8787` (tap **Chrome menu → Add to Home screen** for a fullscreen PWA demo — works even after unplugging USB or turning on Airplane Mode!)
+- **From any laptop/phone on the same Wi-Fi:** Open `http://<S8-IP>:8787`
+
+## CLI Usage (Phone Connected via USB)
 
 Everything is already compiled, deployed to `/data/local/tmp/bmoe`, and the `21.27 GB` model is on `/data/local/tmp/models/UD-IQ1_S/`.
 
 ```powershell
-# Run a prompt immediately on the Galaxy S8
+# Run a single CLI prompt immediately on the Galaxy S8
 .\scripts\run-qwen4-s8.ps1 -SkipPush -Tokens 128 -Ctx 1024 -Prompt "Your prompt here"
 ```
 
