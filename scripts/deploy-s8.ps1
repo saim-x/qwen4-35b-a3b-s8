@@ -12,8 +12,8 @@ Copy-Item "$BuildBin\*" $DistDir -Force
 Get-ChildItem $DistDir -File | ForEach-Object { & $strip --strip-unneeded $_.FullName 2>$null }
 
 adb wait-for-device
-adb shell "rm -rf /data/local/tmp/bmoe/ui && mkdir -p /data/local/tmp/bmoe /data/local/tmp/bmoe/ui /data/local/tmp/bmoe/ui/fonts /data/local/tmp/models"
-Get-ChildItem $DistDir -File | ForEach-Object {
+adb shell "rm -rf /data/local/tmp/bmoe/ui /data/local/tmp/bmoe/libggml-opencl.so /data/local/tmp/bmoe/libOpenCL.so && mkdir -p /data/local/tmp/bmoe /data/local/tmp/bmoe/ui /data/local/tmp/bmoe/ui/fonts /data/local/tmp/models"
+Get-ChildItem $DistDir -File | Where-Object { $_.Extension -ne ".apk" -and $_.Extension -ne ".idsig" } | ForEach-Object {
     adb push $_.FullName "/data/local/tmp/bmoe/$($_.Name)"
     if ($LASTEXITCODE -ne 0) { throw "Failed to push $($_.Name)" }
 }
@@ -32,4 +32,4 @@ if (Test-Path $uiRoot) {
     }
 }
 adb shell "chmod 755 /data/local/tmp/bmoe/bmoe-cli /data/local/tmp/bmoe/bmoe-server /data/local/tmp/bmoe/bmoe-iobench /data/local/tmp/bmoe/bmoe-membench"
-adb shell "LD_LIBRARY_PATH=/data/local/tmp/bmoe /data/local/tmp/bmoe/bmoe-cli --version"
+adb shell "LD_LIBRARY_PATH=/data/local/tmp/bmoe:/vendor/lib64 /data/local/tmp/bmoe/bmoe-cli --version"
