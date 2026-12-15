@@ -1,0 +1,17 @@
+{
+  "name": "Qwen4-35B on Galaxy S8",
+  "short_name": "Qwen4 · S8",
+  "description": "Live on-device Qwen4-35B-A3B flash-streaming chat & telemetry demo on Galaxy S8",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c0d0f",
+  "theme_color": "#0c0d0f",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
