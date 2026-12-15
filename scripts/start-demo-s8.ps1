@@ -6,7 +6,7 @@ param(
     [int]$Ctx = 512,
     [int]$Threads = 8,
     [int]$IoThreads = 2,
-    [int]$CacheMb = 700,
+    [int]$CacheMb = 600,
     [double]$ExpertSubstitute = 0.15,
     [int]$NExpertUsed = 6,
     [ValidateSet("mmap", "warm", "anon")]
@@ -20,7 +20,10 @@ param(
 $ErrorActionPreference = "Stop"
 
 if ($Turbo) { $NExpertUsed = 4 }
-if ($Exact) { $ExpertSubstitute = 0 }
+if ($Exact) {
+    $ExpertSubstitute = 0
+    if ($IoThreads -eq 2) { $IoThreads = 4 }
+}
 
 adb wait-for-device
 
