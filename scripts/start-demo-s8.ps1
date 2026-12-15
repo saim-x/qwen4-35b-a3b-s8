@@ -91,7 +91,8 @@ if (-not $ready) {
     throw "Timed out waiting for bmoe-server to become ready"
 }
 
-$wifiIp = (adb shell "ip -4 addr show wlan0 2>/dev/null | grep -oE 'inet [0-9.]+' | cut -d' ' -f2").Trim()
+$rawWifi = adb shell "ip -4 addr show wlan0 2>/dev/null | grep -oE 'inet [0-9.]+' | cut -d' ' -f2"
+$wifiIp = if ($rawWifi) { ("$rawWifi").Trim() } else { "" }
 
 if ($OpenOnPhone) {
     $hasApp = (adb shell "pm list packages com.qwen4.s8demo 2>/dev/null").Trim()
