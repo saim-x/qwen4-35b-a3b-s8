@@ -1,18 +1,26 @@
-# Start the live Qwen4-35B-A3B demo chat server directly on Galaxy S8 (SM-G950F)
-# Serves the Obsidian Glass mobile demo UI at http://127.0.0.1:8765 (on-device) and http://<S8-IP>:8765 (Wi-Fi)
+# Start the live Qwen4-35B-A3B v3 demo chat server directly on Galaxy S8 (SM-G950F)
+# Serves the Obsidian Glass mobile demo UI at http://127.0.0.1:8787 (on-device) and http://<S8-IP>:8787 (Wi-Fi)
 param(
     [string]$Quant = "S8-Turbo",
     [int]$Port = 8787,
     [int]$Ctx = 512,
-    [int]$Threads = 4,
-    [int]$IoThreads = 4,
+    [int]$Threads = 8,
+    [int]$IoThreads = 2,
+    [int]$CacheMb = 700,
+    [double]$ExpertSubstitute = 0.15,
     [int]$NExpertUsed = 6,
     [ValidateSet("mmap", "warm", "anon")]
     [string]$DenseWeights = "anon",
+    [switch]$Turbo,
+    [switch]$Exact,
+    [switch]$DisableMali,
     [switch]$OpenOnPhone = $true,
     [switch]$Stop
 )
 $ErrorActionPreference = "Stop"
+
+if ($Turbo) { $NExpertUsed = 4 }
+if ($Exact) { $ExpertSubstitute = 0 }
 
 adb wait-for-device
 
@@ -28,12 +36,19 @@ Write-Host "=== Trimming background RAM on Galaxy S8 ==="
 & (Join-Path $PSScriptRoot "s8-trim-ram.ps1")
 
 $modelPath = "/data/local/tmp/models/$Quant/Qwen4-35B-A3B-$Quant-00001-of-00002.gguf"
+$maliEnv = if ($DisableMali) { "BMOE_MALI=0" } else { "BMOE_MALI=1" }
+
+$optLines = ""
+if ($CacheMb -gt 0) { $optLines += " \`n  --force-cache" }
+if ($ExpertSubstitute -gt 0) { $optLines += " \`n  --expert-substitute $ExpertSubstitute" }
+if ($NExpertUsed -gt 0) { $optLines += " \`n  --n-expert-used $NExpertUsed" }
 
 # Stop any existing server, push a pure-LF launcher script, and start detached so it survives USB unplug
 $runSh = @"
 #!/system/bin/sh
-export LD_LIBRARY_PATH=/data/local/tmp/bmoe
+export LD_LIBRARY_PATH=/data/local/tmp/bmoe:/vendor/lib64
 export HOME=/data/local/tmp/bmoe
+export $maliEnv
 exec /data/local/tmp/bmoe/bmoe-server \
   --host 0.0.0.0 \
   --port $Port \
@@ -49,11 +64,11 @@ exec /data/local/tmp/bmoe/bmoe-server \
   -t $Threads \
   --moe-stream \
   --overlap \
-  --cache-mb 0 \
+  --cache-mb $CacheMb \
   --io-threads $IoThreads \
   --dense-weights $DenseWeights \
   --row-stream \
-  --row-stream-mb 16$(if ($NExpertUsed -gt 0) { " \`n  --n-expert-used $NExpertUsed" })
+  --row-stream-mb 16$optLines
 "@
 $tmpSh = Join-Path $env:TEMP "bmoe_run_server.sh"
 [System.IO.File]::WriteAllText($tmpSh, ($runSh -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
