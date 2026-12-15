@@ -40,7 +40,6 @@ exec /data/local/tmp/bmoe/bmoe-server \
   --ui-dir /data/local/tmp/bmoe/ui \
   --data-dir /data/local/tmp/bmoe/data \
   --models-dir /data/local/tmp/models \
-  --routing-dir /data/local/tmp/bmoe/routing \
   -m "$modelPath" \
   -c $Ctx \
   -t $Threads \
