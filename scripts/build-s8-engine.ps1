@@ -29,6 +29,9 @@ Invoke-Native "cmake configure" {
         -DANDROID_PLATFORM="android-28" `
         -DANDROID_STL="c++_shared" `
         -DCMAKE_BUILD_TYPE="Release" `
+        -DCMAKE_C_FLAGS_RELEASE="-O3 -DNDEBUG -mtune=cortex-a72 -fno-stack-protector -fno-math-errno -fno-trapping-math" `
+        -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG -mtune=cortex-a72 -fno-stack-protector -fno-math-errno -fno-trapping-math" `
+        -DGGML_LTO=ON `
         -DBMOE_BACKEND_MODULES=OFF `
         -DBMOE_BUILD_CLI=ON `
         -DBMOE_BUILD_TOOLS=ON `
