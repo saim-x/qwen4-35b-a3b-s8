@@ -12,10 +12,24 @@ Copy-Item "$BuildBin\*" $DistDir -Force
 Get-ChildItem $DistDir -File | ForEach-Object { & $strip --strip-unneeded $_.FullName 2>$null }
 
 adb wait-for-device
-adb shell "rm -rf /data/local/tmp/bmoe && mkdir -p /data/local/tmp/bmoe /data/local/tmp/models"
+adb shell "rm -rf /data/local/tmp/bmoe/ui && mkdir -p /data/local/tmp/bmoe /data/local/tmp/bmoe/ui /data/local/tmp/bmoe/ui/fonts /data/local/tmp/models"
 Get-ChildItem $DistDir -File | ForEach-Object {
     adb push $_.FullName "/data/local/tmp/bmoe/$($_.Name)"
     if ($LASTEXITCODE -ne 0) { throw "Failed to push $($_.Name)" }
 }
-adb shell "chmod 755 /data/local/tmp/bmoe/bmoe-cli /data/local/tmp/bmoe/bmoe-iobench /data/local/tmp/bmoe/bmoe-membench"
+$uiRoot = Join-Path (Split-Path -Parent $PSScriptRoot) "ui"
+if (Test-Path $uiRoot) {
+    Get-ChildItem $uiRoot -File | ForEach-Object {
+        adb push $_.FullName "/data/local/tmp/bmoe/ui/$($_.Name)"
+        if ($LASTEXITCODE -ne 0) { throw "Failed to push UI file $($_.Name)" }
+    }
+    $fontsDir = Join-Path $uiRoot "fonts"
+    if (Test-Path $fontsDir) {
+        Get-ChildItem $fontsDir -File | ForEach-Object {
+            adb push $_.FullName "/data/local/tmp/bmoe/ui/fonts/$($_.Name)"
+            if ($LASTEXITCODE -ne 0) { throw "Failed to push font $($_.Name)" }
+        }
+    }
+}
+adb shell "chmod 755 /data/local/tmp/bmoe/bmoe-cli /data/local/tmp/bmoe/bmoe-server /data/local/tmp/bmoe/bmoe-iobench /data/local/tmp/bmoe/bmoe-membench"
 adb shell "LD_LIBRARY_PATH=/data/local/tmp/bmoe /data/local/tmp/bmoe/bmoe-cli --version"
