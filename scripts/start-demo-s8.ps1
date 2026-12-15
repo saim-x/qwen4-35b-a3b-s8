@@ -16,10 +16,12 @@ $ErrorActionPreference = "Stop"
 adb wait-for-device
 
 if ($Stop) {
-    adb shell "pkill -f bmoe-server 2>/dev/null || true"
+    adb shell "pkill -9 bmoe-server 2>/dev/null || true"
     Write-Host "Stopped bmoe-server on Galaxy S8."
     exit 0
 }
+
+adb shell "pkill -9 bmoe-server 2>/dev/null || true; sleep 1"
 
 Write-Host "=== Trimming background RAM on Galaxy S8 ==="
 & (Join-Path $PSScriptRoot "s8-trim-ram.ps1")
