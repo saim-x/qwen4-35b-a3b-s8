@@ -6,11 +6,11 @@
 
 A 2017 Samsung Galaxy S8 (`SM-G950F`) has **3.59 GiB** of usable RAM, a 10 nm Exynos 8895 with no ARMv8.2 `dotprod` or `fp16` instructions, a Linux 4.4.111 kernel that predates `io_uring`, and a Mali-G71 GPU whose stock OpenCL driver lacks subgroups. Android 9 takes roughly 1.2 GiB of that memory before you even open a terminal.
 
-Alibaba's **Qwen4-35B-A3B** (`qwen4exp`) is a 35-billion-parameter Mixture-of-Experts model paired with a 20-billion-parameter per-layer n-gram engram table — **56,376,690,560 stored parameters**, taking **21.04 GB (19.59 GiB)** on disk in `UD-IQ1_S` quantization (only a small fraction is accessed per token).
+Alibaba's **Qwen4-35B-A3B** (`qwen4exp`) is a 35-billion-parameter Mixture-of-Experts model paired with a 20-billion-parameter per-layer n-gram engram table (**56,376,690,560 stored parameters**, taking **21.04 GB / 19.59 GiB** on disk in `UD-IQ1_S` quantization; only a small fraction is accessed per token).
 
 Everyone assumes you need at least 16–24 GB of RAM to touch a model this size. Over a few days of profiling, kernel writing, and dead ends on a spare, unrooted Galaxy S8, we got it running **100% locally in Airplane Mode** at `2.11 tok/s` in the live Android app and up to **3.874 tokens/sec** in headless CLI (`3.441 tok/s` in 6-expert Quality mode, `1.476 tok/s` with full 8-expert routing) with **0.000 MiB process `VmSwap`**, cutting expert stream I/O `19.3×` (`k=6`) to `28.6×` (`k=4`) and building a `16.5 KiB` native Android WebView shell with live hardware telemetry.
 
-This post walks through the exact memory math, the six changes that took decode from `1.05 tok/s` to `3.87 tok/s`, and — just as useful — the things we tried that failed on real silicon.
+This post walks through the exact memory math, the six changes that took decode from `1.05 tok/s` to `3.87 tok/s`, and the things we tried that failed on real silicon.
 
 ---
 
@@ -20,13 +20,13 @@ Before compiling anything, we profiled the S8 over ADB (`docs/RECON.md`) to find
 
 | Subsystem | Measured on Retail `SM-G950F` | Why It Matters |
 | :--- | :--- | :--- |
-| CPU | 4× Exynos M2 (`2.31 GHz`) + 4× Cortex-A53 (`1.69 GHz`) | ARMv8.0-A only (`fp asimd aes pmull crc32`) — no `dotprod`, `fp16`, or `i8mm` |
+| CPU | 4× Exynos M2 (`2.31 GHz`) + 4× Cortex-A53 (`1.69 GHz`) | ARMv8.0-A only (`fp asimd aes pmull crc32`), no `dotprod`, `fp16`, or `i8mm` |
 | Memory bandwidth | `10.5 GiB/s` max on 4× M2 (`10.1 GiB/s` single-thread peak) | Sets the physical speed limit for every dense layer |
 | GPU | ARM Mali-G71 MP20 (`/vendor/lib64/libOpenCL.so`) | Supports `cl_arm_integer_dot_product_accumulate_int8` (`arm_dot_acc`), no `cl_khr_subgroups` |
 | UFS 2.1 storage | **`813 MiB/s`** idle (`O_DIRECT`, 4 lanes, 600 KiB scatter=3); **`596–665 MiB/s`** under 4-thread CPU load | Fast enough to stream routed experts live if you stay out of swap |
 | Usable RAM | `3.59 GiB` total; **`2.3–2.5 GiB` available** after trimming idle background apps | Hard ceiling before Android `kswapd` / `lmkd` kills your process |
 
-One finding stood out right away: UFS 2.1 random 3-tensor expert reads (`gate` + `up` + `down`, ~600 KiB total per active expert) sustain **~600–800 MiB/s** through `O_DIRECT` `pread()` even on Linux 4.4.111. On a 256-expert MoE where only 4–8 experts fire per token, flash storage is not automatically the bottleneck — **RAM eviction and ARMv8.0-A compute are**.
+One finding stood out right away: UFS 2.1 random 3-tensor expert reads (`gate` + `up` + `down`, ~600 KiB total per active expert) sustain **~600–800 MiB/s** through `O_DIRECT` `pread()` even on Linux 4.4.111. On a 256-expert MoE where only 4–8 experts fire per token, flash storage is not automatically the bottleneck; **RAM eviction and ARMv8.0-A compute are**.
 
 ---
 
@@ -43,7 +43,7 @@ Qwen4-35B-A3B splits cleanly into four memory classes:
 
 We also disabled context checkpoints (`--ctx-checkpoints 0`). Each checkpoint saves `63.1 MiB` of DeltaNet recurrent state; turning off the default 8 checkpoints immediately recovered **`505 MiB`** of anonymous RAM.
 
-### First Light (`v1.0` — `1.052 tok/s`)
+### First Light (`v1.0`, `1.052 tok/s`)
 
 With `--moe-stream --overlap --cache-mb 0 --row-stream --ctx-checkpoints 0 -t 4 --io-threads 4`, Qwen4-35B-A3B ran cleanly on the unrooted S8 on the first try:
 - **Decode:** `1.052 tok/s` cold (`0.0 MiB` process swap; a warm `anon` run reached `1.197 tok/s` with `530 MiB` swap; sustained 128-token cold run hit `1.064 tok/s`)
@@ -54,7 +54,7 @@ A subtle early trap: adding a `400 MiB` expert cache in `v1.0` (`--cache-mb 400`
 
 ---
 
-## 3. Shrinking the Dense Skeleton (`v2.0` — `1.339 tok/s`)
+## 3. Shrinking the Dense Skeleton (`v2.0`, `1.339 tok/s`)
 
 Running `--compute-trace` on `v1.0` showed that **91% of decode time** was spent in CPU compute and RAM bandwidth, not flash I/O. Inspecting the GGUF tensor table exposed four easy targets inside the dense skeleton:
 
@@ -79,7 +79,7 @@ We added a persistent `owned_threadpool` that sorts CPUs by `cpuinfo_max_freq` (
 ### Fix 2: ARMv8.0-A `!DOTPROD` `4×8` NEON Dense Repacking (`97.3%` of DRAM Ceiling)
 `llama.cpp`'s fast repacked matmul kernels assume ARMv8.2 `dotprod` (`sdot`) or `i8mm`. Without those instructions, Exynos M2 fell back to scalar/unpacked dot loops running at a fraction of memory speed.
 
-`ggml_cpu_try_repack_dense_tensor()` repacks all **474 resident `Q4_0`/`Q8_0` dense tensors (`995 MiB`)** at session open into cache-aligned `4×8` NEON tiles using pure ARMv8.0 `vmull_s8` / `vmlal_high_s8` / `vpaddlq_s16` with dynamic `nth * 8` work-stealing. Microbenchmarking `output.weight` (`272.8 MiB`) on 4× Exynos M2 measured **`10.21 GiB/s`** (`26.08 ms`) — **97.3% of the chip's measured `10.5 GiB/s` memory read cap**. All 555 dense matmuls finish in `139.2 ms` (`8.94 GiB/s`).
+`ggml_cpu_try_repack_dense_tensor()` repacks all **474 resident `Q4_0`/`Q8_0` dense tensors (`995 MiB`)** at session open into cache-aligned `4×8` NEON tiles using pure ARMv8.0 `vmull_s8` / `vmlal_high_s8` / `vpaddlq_s16` with dynamic `nth * 8` work-stealing. Microbenchmarking `output.weight` (`272.8 MiB`) on 4× Exynos M2 measured **`10.21 GiB/s`** (`26.08 ms`, or **97.3% of the chip's measured `10.5 GiB/s` memory read cap**). All 555 dense matmuls finish in `139.2 ms` (`8.94 GiB/s`).
 
 ### Fix 3: Custom ARMv8.0-A `!DOTPROD` 2-Row Batched MoE Kernels
 We rewrote the `!__ARM_FEATURE_DOTPROD` NEON paths for `IQ1_S`, `IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `Q2_K`, and `Q3_K` to accumulate inside NEON vector registers instead of stalling on NEON-to-GPR moves, and added 2-row batched `ggml_vec_dot_iq1_s_q8_K_2row` and `ggml_vec_dot_iq2_xxs_q8_K_2row` kernels so each activation vector is read once per pair of expert rows.
@@ -93,7 +93,7 @@ Upstream `ggml-opencl` cannot run on the Galaxy S8 out of the box: Mali-G71 lack
 Instead, we built a tiny zero-dependency `mali_q4` backend right inside `repack.cpp` loaded via runtime `dlopen("/vendor/lib64/libOpenCL.so")`. It checks for `cl_arm_integer_dot_product_accumulate_int8` (`arm_dot_acc`), tiles `output.weight` (`272.8 MiB`) into a coalesced `[M/64][K/32][64]` SoA layout in `CL_MEM_ALLOC_HOST_PTR`, and dispatches directly to the 20 Mali-G71 shader cores:
 
 - **`output.weight` (`272.8 MiB`) on 4× Exynos M2 (repacked NEON):** `26.08 ms` (`10.21 GiB/s`)
-- **`output.weight` (`272.8 MiB`) on Mali-G71 MP20 (`arm_dot_acc`):** **`15.31 ms` (`17.41 GiB/s`)** — **`1.70×` faster** on that projection
+- **`output.weight` (`272.8 MiB`) on Mali-G71 MP20 (`arm_dot_acc`):** **`15.31 ms` (`17.41 GiB/s`)**, which is **`1.70×` faster** on that projection
 - **End-to-end A/B (`BMOE_MALI=1` vs `0` on `k=6` Quality):** **`+3.2%`** whole-model speedup (`3.414` vs `3.308 tok/s`), `-10.0 ms/tok`, and `-93 ms` of CPU time saved per token. Because the GPU keeps activation scales in FP32 while the CPU quantizer rounds them to FP16, the two paths are numerically distinct rather than bit-identical, though they produced identical greedy text on tested prompts.
 
 ### Fix 6: `19.3×` to `28.6×` Lower Expert Stream I/O
@@ -110,9 +110,9 @@ We ran quick smoke checks on each lossy knob using `--ppl-step` over a short 113
 | **`v3.0` Turbo CLI (`k=4, c=800, sub=0.15, 8T, Mali`)** | `34.2°C` | **`3.874 tok/s`** | **`4.3 tok/s`** | **`5.88 MiB/tok`** | `80.5%` | `0 MiB` | `3.42` | Pass (`$0.05`) |
 | **`v3.0` Quality CLI (`k=6, c=800, sub=0.15, 8T, Mali`)** | `33.6°C` | **`3.441 tok/s`** | `3.4 tok/s` | `8.71 MiB/tok` | `74.5%` | `0 MiB` | **`2.62`** | Pass (`$0.05`) |
 | `v3.0` Safe-RAM CLI (`k=4, c=600, sub=0.15, 8T`) | `36.5°C` | `3.553 tok/s` | `4.2 tok/s` | `9.05 MiB/tok` | `74.4%` | `0 MiB` | `3.42` | Pass (`$0.05`) |
-| `v3.0` Live Android App (`t=4 M2, c=350, k=4/6, Mali`) | `29–34°C` | `2.11–3.0 tok/s` | `3.8 tok/s` | `6.8–16 MiB/tok` | `72–88%` | `—` | `2.62` | Pass (`$0.05`) |
+| `v3.0` Live Android App (`t=4 M2, c=350, k=4/6, Mali`) | `29–34°C` | `2.11–3.0 tok/s` | `3.8 tok/s` | `6.8–16 MiB/tok` | `72–88%` | `n/a` | `2.62` | Pass (`$0.05`) |
 | `v3.0` Full Routing on `S8-Turbo` (`k=8, c=800, sub=0, Mali`) | `36.6°C` | `1.476 tok/s` | `2.9 tok/s` | `77.74 MiB/tok` | `56.8%` | `0 MiB` | **`2.24`** | Pass (`$0.05`) |
-| `v2.0` `S8-Turbo` + LTO (`k=6, c=0, 4T, anon`) | `33.0°C` | `1.339 tok/s` | `3.7 tok/s` | `168.2 MiB/tok` | `0%` | `0 MiB` | — | Pass (`$0.05`) |
+| `v2.0` `S8-Turbo` + LTO (`k=6, c=0, 4T, anon`) | `33.0°C` | `1.339 tok/s` | `3.7 tok/s` | `168.2 MiB/tok` | `0%` | `0 MiB` | `n/a` | Pass (`$0.05`) |
 | `v1.0` `UD-IQ1_S` Baseline (`k=8, c=0, 4T, mmap`) | `32.0°C` | `1.052 tok/s` | `2.1 tok/s` | `224.0 MiB/tok` | `0%` | `0 MiB` | `2.24` | Pass (`$0.05`) |
 
 ---
@@ -125,7 +125,7 @@ Half the useful engineering knowledge came from experiments that failed on real 
 2. **Full-graph Mali-G71 OpenCL + DFlash speculative decoding (`v4.x`):** To break past single-token bandwidth limits, we wrote a complete Mali-G71 OpenCL backend (`mali_gemm.cl` with coalesced `arm_dot_acc` tiled GEMMs, batched shared-expert `IQ1_S`/`IQ1_M`/`IQ2_XXS`/`IQ2_XS` kernels, and `fuse_moe_combine`) and paired it with a `223 MiB` `DFlash Q4_0` drafter (`61.2–72.9%` draft acceptance = `2.78–3.05 tok/verify` under `--chatml`). On a 4 GB phone, though, putting the whole graph into unswappable Mali ION memory squeezed free RAM down to `354 MiB` (triggering Mali driver futex deadlocks), and the GPU device cache had no `--expert-substitute`, dropping cache hit rates from `80%` to `12%` (`142 MiB/tok` UFS reads → `0.81–1.15 tok/s`). Hybrid CPU + Mali output-head beat full-GPU cleanly.
 3. **`Q2_K` dense weights:** Dropping `attn_qkv_gate`, `ssm_out`, `hc_*`, and `shexp` to `Q2_K` freed `330 MiB`, but wrecked quality (`--ppl-step` jumped from `2.62` to `4.75`, next-token hit fell from `76.1%` to `64.6%`, and the model fell for the `$0.10` bat-and-ball trap).
 4. **CPU `--mtp` speculative decoding:** The built-in 2B MTP head blew past 4 GB RAM, and widening routed experts `3.5×` on CPU verify steps slowed decode down to `1.69–1.83 tok/s`.
-5. **`clImportMemoryARM` zero-copy host import:** Sounded ideal on paper, measured only **`1.14 GiB/s`** on Exynos 8895 — `15×` slower than `CL_MEM_ALLOC_HOST_PTR`.
+5. **`clImportMemoryARM` zero-copy host import:** Sounded ideal on paper, measured only **`1.14 GiB/s`** on Exynos 8895 (`15×` slower than `CL_MEM_ALLOC_HOST_PTR`).
 6. **Live Android App traps that CLI benchmarks hide:**
    - **WebView RAM (`~220 MiB`):** Running `--cache-mb 600` alongside our APK left `380 MiB` free and got the app killed by Android `lmkd`. Lowering the APK default to `--cache-mb 350` kept `600–780 MiB` free with zero kills.
    - **Preemption livelock on `cpu0..3`:** Running 8 spinning compute threads inside `bmoe-server` starved Android WebView, SurfaceFlinger, and `io_worker` (`344,363` non-voluntary preemptions on `cpu0` alone, causing `3.6 s/tok` stalls). Pinning `bmoe-server` to `-t 4` (Exynos M2 `cpu4..7`) with 2 I/O threads on A53 rescued live-app speed by `5.4×`.
@@ -136,7 +136,7 @@ Half the useful engineering knowledge came from experiments that failed on real 
 
 ## 7. Recordings
 
-Two frames from the Galaxy S8 Airplane Mode capture ([app demo (4×)](../assets/demo-s8-app-4x.mp4) · [1× uncut](../assets/demo-s8-app.mp4)) — live telemetry mid-generation (`2.20 tok/s`, `91% compute`, `29.1°C`) and the finished `$0.05` answer (`72 tok · 2.11 tok/s · 3.8 t/s prefill`):
+Two frames from the Galaxy S8 Airplane Mode capture ([app demo (4×)](../assets/demo-s8-app-4x.mp4) · [1× uncut](../assets/demo-s8-app.mp4)), showing live telemetry mid-generation (`2.20 tok/s`, `91% compute`, `29.1°C`) and the finished `$0.05` answer (`72 tok · 2.11 tok/s · 3.8 t/s prefill`):
 
 <p align="center">
   <img src="../assets/demo-s8-app-xray.png" width="320" alt="Live Hardware Telemetry on Galaxy S8">
