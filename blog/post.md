@@ -110,7 +110,7 @@ We checked every lossy knob against teacher-forced per-step perplexity (`--ppl-s
 | **`v3.0` Turbo CLI (`k=4, c=800, sub=0.15, 8T, Mali`)** | `34.2°C` | **`3.874 tok/s`** | **`4.3 tok/s`** | **`5.88 MiB/tok`** | `80.5%` | `0 MiB` | `3.42` | Pass (`$0.05`) |
 | **`v3.0` Quality CLI (`k=6, c=800, sub=0.15, 8T, Mali`)** | `33.6°C` | **`3.441 tok/s`** | `3.4 tok/s` | `8.71 MiB/tok` | `74.5%` | `0 MiB` | **`2.62`** | Pass (`$0.05`) |
 | `v3.0` Safe-RAM CLI (`k=4, c=600, sub=0.15, 8T`) | `36.5°C` | `3.553 tok/s` | `4.2 tok/s` | `9.05 MiB/tok` | `74.4%` | `0 MiB` | `3.42` | Pass (`$0.05`) |
-| `v3.0` Live Android App (`t=4 M2, c=350, k=4/6, Mali`) | `29–34°C` | `1.59–3.0 tok/s` | `3.0 tok/s` | `6.8–16 MiB/tok` | `72–88%` | `0 MiB` | `2.62` | Pass (`$0.05`) |
+| `v3.0` Live Android App (`t=4 M2, c=350, k=4/6, Mali`) | `29–34°C` | `2.11–3.0 tok/s` | `3.8 tok/s` | `6.8–16 MiB/tok` | `72–88%` | `0 MiB` | `2.62` | Pass (`$0.05`) |
 | `v3.0` Lossless Exact (`k=8, c=800, sub=0, 8T, Mali`) | `36.6°C` | `1.476 tok/s` | `2.9 tok/s` | `77.74 MiB/tok` | `56.8%` | `0 MiB` | **`2.24`** | Pass (`$0.05`) |
 | `v2.0` `S8-Turbo` + LTO (`k=6, c=0, 4T, anon`) | `33.0°C` | `1.339 tok/s` | `3.7 tok/s` | `168.2 MiB/tok` | `0%` | `0 MiB` | — | Pass (`$0.05`) |
 | `v1.0` `UD-IQ1_S` Baseline (`k=8, c=0, 4T, mmap`) | `32.0°C` | `1.052 tok/s` | `2.1 tok/s` | `224.0 MiB/tok` | `0%` | `0 MiB` | `2.24` | Pass (`$0.05`) |
@@ -144,7 +144,7 @@ Here are two frames from our uncut 88-second recording on the Galaxy S8 in Airpl
   <img src="../assets/demo-s8-app-final.png" width="320" alt="Completed $0.05 algebra answer in Airplane Mode">
 </p>
 
-You can also watch the 32-second 1.0x real-time `adb shell` CLI capture ([`assets/demo-s8-cli.mp4`](../assets/demo-s8-cli.mp4)), showing `83.9%` cache hit rate, `6.76 MiB/tok` flash read, `0.000 MiB` swap, and `1.14 GiB` RAM still free.
+You can also watch the 39-second 1.0x real-time `adb shell` CLI capture ([`assets/demo-s8-cli.mp4`](../assets/demo-s8-cli.mp4)), showing `83.9%` cache hit rate, `6.76 MiB/tok` flash read, `0.000 MiB` swap, and `1.14 GiB` RAM still free.
 
 ---
 
