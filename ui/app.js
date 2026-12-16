@@ -215,13 +215,9 @@
     }
 
     if (info.host && typeof info.host === "object") {
-      const cores = info.host.cpu_threads || 8;
+      const cores = info.host.cpu_threads || 4;
       state.cpuThreads = cores;
-      els.xHwMeta.textContent = "SM-G950F · 4×M2 · 350 MiB cache · Mali-G71";
-      if (els.mRam.textContent.startsWith("—") && typeof info.host.ram_total_mib === "number" && typeof info.host.ram_available_mib === "number") {
-        const usedMib = Math.max(0, info.host.ram_total_mib - info.host.ram_available_mib);
-        updateRamDisplay(usedMib);
-      }
+      els.xHwMeta.textContent = "SM-G950F · Exynos 8895 (" + cores + "T) · Server RSS";
     }
 
     if (info.generating || state.generating) {
@@ -351,9 +347,6 @@
       }
       if (els.xFreeRam && typeof snap.ram_avail_mib === "number") {
         els.xFreeRam.textContent = (snap.ram_avail_mib / 1024).toFixed(2) + " GiB";
-      }
-      if (typeof snap.ram_used_mib === "number" && snap.ram_used_mib > 0 && !state.generating) {
-        updateRamDisplay(snap.ram_used_mib);
       }
       updateCpuTempCell();
     } catch (_) {}
