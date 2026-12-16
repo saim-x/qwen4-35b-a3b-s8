@@ -16,10 +16,15 @@ No cloud calls and no root. Recorded live demos complete at **2.11 tok/s** in th
 
 ## Recordings
 
-| Native Android App (Airplane Mode) | Headless CLI (`adb shell`) |
-| :---: | :---: |
-| <a href="assets/demo-s8-app-4x.mp4"><img src="assets/demo-s8-app-xray.png" width="260" alt="Galaxy S8 live telemetry drawer"></a> <a href="assets/demo-s8-app-4x.mp4"><img src="assets/demo-s8-app-final.png" width="260" alt="Galaxy S8 solving the $1.10 bat and ball puzzle offline"></a> | <a href="assets/demo-s8-cli-4x.mp4">Watch CLI run (4×)</a> · <a href="assets/demo-s8-cli.mp4">1× excerpt</a> |
-| **[App demo (4×)](assets/demo-s8-app-4x.mp4)** · [1× uncut](assets/demo-s8-app.mp4) — `2.11 tok/s` (`3.8 tok/s` prefill), live telemetry drawer, `$0.05` algebra check. | **[CLI run (4×)](assets/demo-s8-cli-4x.mp4)** · [1× excerpt](assets/demo-s8-cli.mp4) — `2.325 tok/s`, `83.9%` cache hit, `6.76 MiB/tok` expert read, `0 MiB` process `VmSwap`. |
+### Native Android App (Airplane Mode)
+`2.11 tok/s` (`3.8 tok/s` prefill), live telemetry drawer, and `$0.05` bat-and-ball algebra check ([1× uncut](assets/demo-s8-app.mp4)):
+
+https://github.com/user-attachments/assets/6249daa7-e4a3-4b19-9808-f915728cca2c
+
+### Headless CLI (`adb shell`)
+`2.325 tok/s`, `83.9%` cache hit, `6.76 MiB/tok` expert read, `0 MiB` process `VmSwap` ([1× excerpt](assets/demo-s8-cli.mp4)):
+
+https://github.com/user-attachments/assets/2415e0e6-5e22-4e36-9892-6f7777debb88
 
 ---
 
