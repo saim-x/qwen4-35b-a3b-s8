@@ -7,8 +7,13 @@ Re-quantizes resident dense 2D weights for faster ARMv8.0-A NEON execution and l
   - Q8_0 dense weights (hc_*_down_inject, 185 MB) -> Q4_0 (98 MB, halves #1 slowest op bandwidth)
   - Q5_K & Q4_K dense weights (attn_ssm, shexp, hyper_conn, output.weight) -> Q4_0 (fastest ARMv8.0 NEON dot)
 
-All 7.85 GB of routed experts (*_exps.weight), token_embd.weight, 1D norms/biases, and GGUF split metadata
-are copied bit-for-bit untouched so the output pairs directly with the existing 00002-of-00002.gguf engram file.
+All 7.85 GB (7.31 GiB) of routed experts (*_exps.weight), token_embd.weight, 1D norms/biases, nextn.*
+tensors, and GGUF split metadata are copied bit-for-bit untouched so the output pairs directly with
+the existing 00002-of-00002.gguf engram file (11.52 GB / 10.73 GiB).
+
+Note on MTP block blk.40: the 14 standard 2D attention/router/shared-expert matrices in blk.40 match
+the same dense rules and are converted along with blk.0..39 (489 converted tensors total, reducing
+shard 1 file size by 235,388,928 bytes / 224.48 MiB). Standard inference runs blk.0..39 only.
 """
 import argparse
 import os
@@ -22,7 +27,8 @@ from gguf import GGMLQuantizationType as QType
 def choose_target_type(t):
     name = t.name
     tt = t.tensor_type
-    # Never touch routed experts, token_embd, MTP, or 1D/tiny tensors
+    # Never touch routed experts, token_embd, nextn.* MTP projections, or 1D/tiny tensors.
+    # (Standard 2D dense/router weights in blk.40 are converted with blk.0..39; total = 489 tensors.)
     if "_exps." in name or name == "token_embd.weight" or "nextn." in name:
         return None
     if len(t.shape) != 2 or t.n_bytes < 65536:
@@ -44,9 +50,11 @@ def choose_target_type(t):
 
 
 def main():
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    models_root = os.environ.get("BMOE_MODELS_DIR", os.path.join(repo_root, "models"))
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", default=r"E:\qwen4-s8\models\UD-IQ1_S\Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf")
-    ap.add_argument("--dst", default=r"E:\qwen4-s8\models\S8-Turbo\Qwen4-35B-A3B-S8-Turbo-00001-of-00002.gguf")
+    ap.add_argument("--src", default=os.path.join(models_root, "UD-IQ1_S", "Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf"))
+    ap.add_argument("--dst", default=os.path.join(models_root, "S8-Turbo", "Qwen4-35B-A3B-S8-Turbo-00001-of-00002.gguf"))
     args = ap.parse_args()
 
     t0 = time.time()
