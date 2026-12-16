@@ -103,14 +103,14 @@ With `S8-Turbo` trimming shard 1 by `224.5 MiB` and `--row-stream` keeping `273 
 
 ## 5. Full Measured Progression & Smoke-Test Matrix
 
-We ran quick smoke checks on each lossy knob using `--ppl-step` over a short 113-token sample (`2.24 → 2.62 → 3.42`) and the `$1.10` bat-and-ball algebra prompt (`$0.05` vs `$0.10`). These are sanity checks rather than full quality evaluations; note also that the rows below vary expert count, cache size, and starting temperature (same-routing `v1 → v3` `k=8` is `1.40×`; `v1 k=8 → v3 k=4` is `3.68×`). Controlled verbatim CLI logs are committed in [`benchmarks/s8-v3-raw-logs.txt`](../benchmarks/s8-v3-raw-logs.txt).
+We ran quick smoke checks on each lossy knob using `--ppl-step` over a short 113-token sample (`2.24 → 2.62 → 3.42`) and the `$1.10` bat-and-ball algebra prompt (`$0.05` vs `$0.10`). These are sanity checks rather than full quality evaluations; note also that the rows below vary expert count, cache size, and starting temperature (same-routing `v1 → v3` `k=8` is `1.40×`; `v1 k=8 → v3 k=4` is `3.68×`). Controlled verbatim CLI logs and a 64-token per-token CSV trace (confirming `0.000 MiB` process `VmSwap` across decode at full `800 MiB` cache; OS background zRAM `~365–466 MiB`) are committed in [`benchmarks/s8-v3-raw-logs.txt`](../benchmarks/s8-v3-raw-logs.txt) and [`benchmarks/s8-v3-per-token.csv`](../benchmarks/s8-v3-per-token.csv).
 
 | Release / Mode | Start Temp | Decode | Prefill | Expert Stream Read | Overall Cache Hit | Proc `VmSwap` | `--ppl-step` (113 tok) | Bat & Ball |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
 | **`v3.0` Turbo CLI (`k=4, c=800, sub=0.15, 8T, Mali`)** | `34.2°C` | **`3.874 tok/s`** | **`4.3 tok/s`** | **`5.88 MiB/tok`** | `80.5%` | `0 MiB` | `3.42` | Pass (`$0.05`) |
 | **`v3.0` Quality CLI (`k=6, c=800, sub=0.15, 8T, Mali`)** | `33.6°C` | **`3.441 tok/s`** | `3.4 tok/s` | `8.71 MiB/tok` | `74.5%` | `0 MiB` | **`2.62`** | Pass (`$0.05`) |
 | `v3.0` Safe-RAM CLI (`k=4, c=600, sub=0.15, 8T`) | `36.5°C` | `3.553 tok/s` | `4.2 tok/s` | `9.05 MiB/tok` | `74.4%` | `0 MiB` | `3.42` | Pass (`$0.05`) |
-| `v3.0` Live Android App (`t=4 M2, c=350, k=4/6, Mali`) | `29–34°C` | `2.11–3.0 tok/s` | `3.8 tok/s` | `6.8–16 MiB/tok` | `72–88%` | `0 MiB` | `2.62` | Pass (`$0.05`) |
+| `v3.0` Live Android App (`t=4 M2, c=350, k=4/6, Mali`) | `29–34°C` | `2.11–3.0 tok/s` | `3.8 tok/s` | `6.8–16 MiB/tok` | `72–88%` | `—` | `2.62` | Pass (`$0.05`) |
 | `v3.0` Full Routing on `S8-Turbo` (`k=8, c=800, sub=0, Mali`) | `36.6°C` | `1.476 tok/s` | `2.9 tok/s` | `77.74 MiB/tok` | `56.8%` | `0 MiB` | **`2.24`** | Pass (`$0.05`) |
 | `v2.0` `S8-Turbo` + LTO (`k=6, c=0, 4T, anon`) | `33.0°C` | `1.339 tok/s` | `3.7 tok/s` | `168.2 MiB/tok` | `0%` | `0 MiB` | — | Pass (`$0.05`) |
 | `v1.0` `UD-IQ1_S` Baseline (`k=8, c=0, 4T, mmap`) | `32.0°C` | `1.052 tok/s` | `2.1 tok/s` | `224.0 MiB/tok` | `0%` | `0 MiB` | `2.24` | Pass (`$0.05`) |
