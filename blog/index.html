@@ -600,7 +600,7 @@
 
       <h2 id="demos">1. Real-time recordings (1.0× speed, uncut)</h2>
       <p>
-        Both recordings below come directly off the retail Galaxy S8 at 1.0× real time with Airplane Mode on. On the left is the native <code>Qwen4 S8</code> app solving the <code>$1.10</code> bat-and-ball algebra problem (<code>$0.05</code>) while opening the hardware telemetry drawer mid-stream; on the right is a 32-second headless <code>adb shell</code> CLI capture showing <code>83.9%</code> expert cache hits and <code>1.14 GiB</code> RAM still free.
+        Both recordings below come directly off the retail Galaxy S8 at 1.0× real time with Airplane Mode on. On the left is the native <code>Qwen4 S8</code> app solving the <code>$1.10</code> bat-and-ball algebra problem (<code>$0.05</code>) at <code>2.11 tok/s</code> while opening the hardware telemetry drawer mid-stream; on the right is a 39-second headless <code>adb shell</code> CLI capture showing <code>83.9%</code> expert cache hits and <code>1.14 GiB</code> RAM still free.
       </p>
 
       <div class="demo-grid">
@@ -619,7 +619,7 @@
               <source src="../assets/demo-s8-cli.mp4" type="video/mp4">
             </video>
             <div class="media-meta">
-              <strong>Headless CLI capture (32s, 1.0× real time)</strong> — <code>BMOE_MALI=1</code>, <code>995 MiB</code> repacked NEON + <code>272 MiB</code> Mali-G71 OpenCL, <code>83.9%</code> cache hit, <code>6.76 MiB/tok</code> read
+              <strong>Headless CLI capture (39s, 1.0× real time)</strong> — <code>BMOE_MALI=1</code>, <code>995 MiB</code> repacked NEON + <code>272 MiB</code> Mali-G71 OpenCL, <code>83.9%</code> cache hit, <code>6.76 MiB/tok</code> read
             </div>
           </div>
 
@@ -814,8 +814,8 @@
             </tr>
             <tr>
               <td>v3.0 Live Android APK (<code>t=4 M2, c=350, Mali</code>)</td>
-              <td class="num">1.59–3.0 t/s</td>
-              <td class="num">3.0 t/s</td>
+              <td class="num">2.11–3.0 t/s</td>
+              <td class="num">3.8 t/s</td>
               <td class="num">6.8–16 MiB/t</td>
               <td class="num">72–88%</td>
               <td class="num">2.62</td>
