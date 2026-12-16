@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8</title>
-  <meta name="description" content="How we ran Alibaba's Qwen4-35B-A3B (35B MoE + 20B engram, 21 GB on disk) offline in Airplane Mode on a stock non-root 2017 Samsung Galaxy S8 at up to 3.87 tok/s with 0 MiB swap.">
+  <meta name="description" content="How we ran Alibaba's Qwen4-35B-A3B (56.4B stored params, 21.04 GB / 19.59 GiB on disk) offline in Airplane Mode on a stock non-root 2017 Samsung Galaxy S8 at 2.11–3.87 tok/s with 0 MiB process VmSwap.">
   <meta name="author" content="Muhammad Saim">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#141415">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://saim-x.github.io/qwen4-35b-a3b-s8/blog/">
   <meta property="og:title" content="Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8">
-  <meta property="og:description" content="56.4B parameters, 21 GB on disk, 3.87 tok/s, 0 MiB swap, Airplane Mode. Custom ARMv8.0 4x8 NEON, Mali-G71 OpenCL arm_dot_acc, and O_DIRECT flash streaming on a 2017 phone.">
+  <meta property="og:description" content="56.4B stored params, 21.04 GB (19.59 GiB) on disk, 2.11 tok/s live app, 3.87 tok/s peak CLI, 0 MiB process VmSwap, Airplane Mode. Custom ARMv8.0 4x8 NEON, Mali-G71 OpenCL, and O_DIRECT streaming.">
   <meta property="og:image" content="https://saim-x.github.io/qwen4-35b-a3b-s8/assets/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -29,7 +29,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8">
-  <meta name="twitter:description" content="3.87 tok/s, 5.88 MiB/tok flash read, 17.41 GiB/s Mali-G71 OpenCL, 0 MiB swap. Real measurements, real recordings, and every dead end we hit.">
+  <meta name="twitter:description" content="2.11 tok/s live app, 3.87 tok/s peak CLI (k=4), 5.88 MiB/tok expert read, 17.41 GiB/s Mali-G71 head, 0 MiB process VmSwap. Real measurements, 4x + 1.0x recordings, and every dead end we hit.">
   <meta name="twitter:image" content="https://saim-x.github.io/qwen4-35b-a3b-s8/assets/og-card.png">
 
   <!-- Typography: Instrument Sans + DM Sans + JetBrains Mono -->
@@ -569,57 +569,57 @@
       <h1>Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8</h1>
 
       <p class="lead">
-        A 2017 Samsung Galaxy S8 has 3.59 GiB of usable RAM, an ARMv8.0-A Exynos 8895 with no dotprod or fp16 instructions, Linux 4.4 without io_uring, and a Mali-G71 GPU with no OpenCL subgroups. We got Alibaba's 21 GB Qwen4-35B-A3B running offline in Airplane Mode at up to 3.87 tok/s with 0 MiB swap.
+        A 2017 Samsung Galaxy S8 has 3.59 GiB of usable RAM, an ARMv8.0-A Exynos 8895 with no dotprod or fp16 instructions, Linux 4.4 without io_uring, and a Mali-G71 GPU with no OpenCL subgroups. We got Alibaba's 21.04 GB (19.59 GiB) Qwen4-35B-A3B running offline in Airplane Mode at 2.11 tok/s in the live app and up to 3.87 tok/s in headless CLI with 0 MiB process VmSwap.
       </p>
 
       <div class="kpi-strip">
         <div class="kpi">
           <div class="kpi-val accent">3.87 tok/s</div>
-          <div class="kpi-lbl">Peak decode (3.68× v1.0)</div>
+          <div class="kpi-lbl">Peak CLI k=4 (2.11 live app)</div>
         </div>
         <div class="kpi">
           <div class="kpi-val">5.88 MiB</div>
-          <div class="kpi-lbl">Flash read/tok (28× drop)</div>
+          <div class="kpi-lbl">Expert read/tok (k=4)</div>
         </div>
         <div class="kpi">
           <div class="kpi-val">17.41 GiB/s</div>
-          <div class="kpi-lbl">Mali-G71 OpenCL head</div>
+          <div class="kpi-lbl">Mali-G71 output head</div>
         </div>
         <div class="kpi">
           <div class="kpi-val">0 MiB</div>
-          <div class="kpi-lbl">zRAM swap used</div>
+          <div class="kpi-lbl">Process VmSwap</div>
         </div>
       </div>
 
       <p>
-        Alibaba's <strong>Qwen4-35B-A3B</strong> (<code>qwen4exp</code>) pairs a 35-billion-parameter Mixture-of-Experts backbone with a 20-billion-parameter per-layer n-gram engram table — <strong>56.38 billion parameters total</strong>, taking <strong>21.0 GB</strong> on disk in 1.5-bit expert quantization (<code>UD-IQ1_S</code>). Android 9 takes about 1.2 GiB of the S8's 3.59 GiB RAM before you open a shell.
+        Alibaba's <strong>Qwen4-35B-A3B</strong> (<code>qwen4exp</code>) pairs a 35-billion-parameter Mixture-of-Experts backbone with a 20-billion-parameter per-layer n-gram engram table — <strong>56,376,690,560 stored parameters</strong>, taking <strong>21.04 GB (19.59 GiB)</strong> on disk in <code>UD-IQ1_S</code> quantization. Only a small fraction of those parameters is accessed per token, while Android 9 uses about 1.2 GiB of the S8's 3.59 GiB RAM at idle.
       </p>
       <p>
-        Across several days of silicon profiling, custom ARMv8.0-A NEON and Mali OpenCL kernel work, and honest dead ends on a spare unrooted phone, we moved decode from <code>1.052 tok/s</code> to <strong><code>3.874 tok/s</code></strong> (<code>3.441 tok/s</code> in 6-expert Quality mode), cut UFS flash traffic <code>28×</code>, and packaged a <code>16.5 KB</code> native Android app with live hardware telemetry.
+        Across several days of silicon profiling, custom ARMv8.0-A NEON and Mali OpenCL kernel work, and honest dead ends on a spare unrooted phone, we moved decode from <code>1.052 tok/s</code> (<code>v1.0</code>, <code>k=8</code>) to <code>1.476 tok/s</code> at full 8-expert routing (<code>1.40×</code>), <code>3.441 tok/s</code> in 6-expert Quality mode, and <strong><code>3.874 tok/s</code></strong> in 4-expert Turbo mode (<code>3.68×</code>), cut expert stream I/O <code>19.3×</code> at <code>k=6</code> (<code>28.6×</code> at <code>k=4</code>), and built a <code>16.5 KiB</code> native Android WebView shell with live hardware telemetry.
       </p>
 
-      <h2 id="demos">1. Real-time recordings (1.0× speed, uncut)</h2>
+      <h2 id="demos">1. Screen recordings (4× quick view + 1.0× originals)</h2>
       <p>
-        Both recordings below come directly off the retail Galaxy S8 at 1.0× real time with Airplane Mode on. On the left is the native <code>Qwen4 S8</code> app solving the <code>$1.10</code> bat-and-ball algebra problem (<code>$0.05</code>) at <code>2.11 tok/s</code> while opening the hardware telemetry drawer mid-stream; on the right is a 39-second headless <code>adb shell</code> CLI capture showing <code>83.9%</code> expert cache hits and <code>1.14 GiB</code> RAM still free.
+        Both embedded clips play automatically at <strong>4× speed</strong> (badged in the top bar) so you can watch the full run in 12–16 seconds, with the 1.0× real-time files linked right below. On the left is the native <code>Qwen4 S8</code> app solving the <code>$1.10</code> bat-and-ball algebra check (<code>$0.05</code>) at <code>2.11 tok/s</code> in Airplane Mode while opening the hardware telemetry drawer mid-stream; on the right is a headless <code>adb shell</code> CLI excerpt (post-model-load startup through decode summary) showing <code>2.325 tok/s</code>, <code>83.9%</code> overall cache hit, <code>6.76 MiB/tok</code> expert read, and <code>0.000 MiB</code> process <code>VmSwap</code>.
       </p>
 
       <div class="demo-grid">
         <div class="media-frame">
           <video autoplay muted loop controls playsinline preload="metadata" poster="../assets/demo-s8-app-xray.png">
-            <source src="../assets/demo-s8-app.mp4" type="video/mp4">
+            <source src="../assets/demo-s8-app-4x.mp4" type="video/mp4">
           </video>
           <div class="media-meta">
-            <strong>Native Android app (uncut, Airplane Mode)</strong> — live speed sparkline, Exynos clocks, compute-to-flash overlap, and exact <code>$0.05</code> algebra output
+            <strong>Native Android app (16s at 4× speed)</strong> · <a href="../assets/demo-s8-app.mp4">58s uncut 1.0× original</a> — Airplane Mode, <code>2.11 tok/s</code> avg, live sparkline, Exynos clocks, and <code>$0.05</code> algebra output
           </div>
         </div>
 
         <div class="demo-col">
           <div class="media-frame">
             <video autoplay muted loop controls playsinline preload="metadata" poster="../assets/og-card.png">
-              <source src="../assets/demo-s8-cli.mp4" type="video/mp4">
+              <source src="../assets/demo-s8-cli-4x.mp4" type="video/mp4">
             </video>
             <div class="media-meta">
-              <strong>Headless CLI capture (39s, 1.0× real time)</strong> — <code>BMOE_MALI=1</code>, <code>995 MiB</code> repacked NEON + <code>272 MiB</code> Mali-G71 OpenCL, <code>83.9%</code> cache hit, <code>6.76 MiB/tok</code> read
+              <strong>Headless CLI excerpt (12s at 4× speed)</strong> · <a href="../assets/demo-s8-cli.mp4">39s 1.0× real-time excerpt</a> — <code>BMOE_MALI=1</code>, <code>2.325 tok/s</code>, <code>83.9%</code> overall cache hit, <code>6.76 MiB/tok</code> expert read, <code>0.000 MiB</code> proc <code>VmSwap</code>
             </div>
           </div>
 
@@ -628,7 +628,7 @@
             <div class="spec-list">
               <div class="spec-row"><span class="spec-k">Network</span><span class="spec-v">Airplane Mode (127.0.0.1)</span></div>
               <div class="spec-row"><span class="spec-k">Firmware</span><span class="spec-v">Official Android 9 · Non-root</span></div>
-              <div class="spec-row"><span class="spec-k">zRAM swap</span><span class="spec-v">0.000 MiB</span></div>
+              <div class="spec-row"><span class="spec-k">Process VmSwap</span><span class="spec-v">0.000 MiB (OS zRAM ~382 MiB)</span></div>
               <div class="spec-row"><span class="spec-k">Bat &amp; ball check</span><span class="spec-v">Pass ($0.05)</span></div>
             </div>
           </div>
@@ -679,9 +679,9 @@
         </table>
       </div>
 
-      <h2>3. Fitting 21 GB inside 3.59 GiB with zero swap</h2>
+      <h2>3. Fitting 21.04 GB (19.59 GiB) inside 3.59 GiB</h2>
       <p>
-        Rather than forcing 21 GB into RAM, we split Qwen4-35B-A3B by access frequency across flash, physical RAM, CPU cores, and GPU:
+        Rather than forcing 19.59 GiB into RAM, we split Qwen4-35B-A3B by access frequency across flash, physical RAM, CPU cores, and GPU:
       </p>
 
       <figure>
@@ -689,22 +689,22 @@
       </figure>
 
       <ol>
-        <li><strong>Per-layer 3-gram engram (<code>10.99 GiB</code>, <code>IQ4_NL</code>):</strong> Kept <code>mmap</code>'d with <code>MADV_RANDOM</code>. Only 10–18 sparse page faults fire per token (~15–30 MiB resident).</li>
-        <li><strong>256 routed experts × 40 layers (<code>7.85 GiB</code>, <code>IQ1_S</code>/<code>IQ2_XXS</code>):</strong> Released back to the OS and streamed on demand via <code>O_DIRECT</code> inside <code>BigMoeOnEdge</code>.</li>
+        <li><strong>Per-layer 3-gram engram (<code>10.73 GiB / 11.52 GB</code>, <code>IQ4_NL</code>):</strong> Kept <code>mmap</code>'d with <code>MADV_RANDOM</code> so sparse reads leave only ~15–30 MiB resident.</li>
+        <li><strong>256 routed experts × 40 layers (<code>7.31 GiB / 7.85 GB</code>, mixed <code>IQ1_S</code>/<code>IQ2_XXS</code>/<code>IQ1_M</code>/<code>IQ2_XS</code>/<code>Q4_K</code>):</strong> Released back to the OS and streamed on demand via <code>O_DIRECT</code> inside <code>BigMoeOnEdge</code>.</li>
         <li><strong>Token embeddings (<code>273 MiB</code>, <code>IQ4_NL</code>):</strong> <code>--row-stream</code> reads single token rows straight from flash (<code>&lt; 1.1 MiB</code> resident).</li>
         <li><strong>Dense skeleton (<code>1.54 GiB</code> down to <code>1.27 GiB</code> in <code>S8-Turbo</code>):</strong> Attention, 30 DeltaNet layers, routers, hyper-connections, shared experts, and <code>output.weight</code> stay resident. Setting <code>--ctx-checkpoints 0</code> saved another <code>505 MiB</code> of recurrent state RAM.</li>
       </ol>
 
       <p>
-        With <code>--cache-mb 0</code>, baseline <code>v1.0</code> hit <strong><code>1.052 tok/s</code></strong> cold (<code>1.197 tok/s</code> warm) with <code>0 MiB</code> swap and <code>224 MiB/tok</code> of flash reads overlapped 92–97% behind CPU compute. Adding a <code>400 MiB</code> expert cache before shrinking dense weights crashed speed 7× to <code>0.169 tok/s</code> because Android began thrashing reclaim.
+        With <code>--cache-mb 0</code>, baseline <code>v1.0</code> hit <strong><code>1.052 tok/s</code></strong> cold (<code>0 MiB</code> process <code>VmSwap</code>, <code>224 MiB/tok</code> expert stream reads overlapped 92–97% behind CPU compute; a warm <code>anon</code> baseline reached <code>1.197 tok/s</code> but used <code>530 MiB</code> swap). Adding a <code>400 MiB</code> expert cache before shrinking dense weights dropped speed 7× to <code>0.169 tok/s</code> because Android began thrashing reclaim.
       </p>
 
       <h2>4. S8-Turbo conversion and six silicon-level fixes</h2>
       <p>
-        Per-node <code>--compute-trace</code> profiling showed 91% of decode time went to CPU compute and RAM bandwidth, not flash I/O. First, <code>scripts/make-s8-turbo-gguf.py</code> re-quantized <strong>489 dense matrices</strong> (<code>84 MB</code> F32 routers, <code>71 MB</code> software-emulated BF16 tables, <code>186 MB</code> Q8_0 hyper-connections, <code>274 MB</code> Q5_K/Q4_K matrices) into <code>Q4_0</code> and <code>Q8_0</code> while leaving all <code>7.85 GiB</code> of experts untouched. That freed <code>222 MiB</code> of RAM and moved decode to <code>1.339 tok/s</code> (<code>v2.0</code>).
+        Per-node <code>--compute-trace</code> profiling showed 91% of decode time went to CPU compute and RAM bandwidth, not flash I/O. First, <code>scripts/make-s8-turbo-gguf.py</code> re-quantized <strong>489 dense matrices</strong> across <code>blk.0..40</code> (41 <code>F32</code> routers, <code>BF16</code> tables, <code>Q8_0</code> hyper-connections, and <code>Q5_K</code>/<code>Q4_K</code> projections) into <code>Q4_0</code> and <code>Q8_0</code> while copying all 123 routed expert tensors (<code>7.31 GiB</code>) and <code>token_embd.weight</code> byte-for-byte untouched. That trimmed shard 1 by <code>224.5 MiB</code> (<code>235,388,928</code> bytes) on disk and moved <code>k=6</code> decode to <code>1.339 tok/s</code> (<code>v2.0</code>).
       </p>
       <p>
-        Six runtime and kernel changes then pushed decode to <strong><code>3.874 tok/s</code></strong> (<code>v3.0</code>):
+        Six runtime and kernel changes then pushed decode to <code>1.476 tok/s</code> at full 8-expert routing, <code>3.441 tok/s</code> at 6 experts, and <strong><code>3.874 tok/s</code></strong> at 4 experts (<code>v3.0</code>):
       </p>
 
       <h3>1. Exynos 8895 persistent threadpool and two-tier barrier</h3>
@@ -712,9 +712,9 @@
         We pinned <code>workers[0..3]</code> to the 4 big Exynos M2 cores (<code>cpu4..7</code>) sorted by <code>cpuinfo_max_freq</code>, pinned <code>io_worker</code> to A53 little cores, added <code>sched_yield()</code> spin backoff after <code>65,536</code> iterations, and split barriers with <code>GGML_CPU_BL_MIN_KB=3072</code> so A53 cores skip ~4,980 tiny ops per token and only join heavy matmuls and MoE layers.
       </p>
 
-      <h3>2. ARMv8.0-A !DOTPROD 4×8 NEON dense repacking (99.6% of DRAM cap)</h3>
+      <h3>2. ARMv8.0-A !DOTPROD 4×8 NEON dense repacking (97.3% of DRAM cap)</h3>
       <p>
-        Because Exynos 8895 lacks ARMv8.2 <code>sdot</code>, we wrote an ARMv8.0-A <code>4×8</code> NEON repacker for all 474 resident <code>Q4_0</code>/<code>Q8_0</code> dense tensors (<code>995 MiB</code>) using <code>vmull_s8</code>, <code>vmlal_high_s8</code>, and <code>vpaddlq_s16</code> with dynamic <code>nth * 8</code> work-stealing. Microbenchmarking <code>output.weight</code> (<code>272.8 MiB</code>) on 4× M2 hit <strong><code>10.46 GiB/s</code></strong> (<code>26.08 ms</code>) — <strong>99.6%</strong> of the chip's <code>10.5 GiB/s</code> memory ceiling.
+        Because Exynos 8895 lacks ARMv8.2 <code>sdot</code>, we wrote an ARMv8.0-A <code>4×8</code> NEON repacker for all 474 resident <code>Q4_0</code>/<code>Q8_0</code> dense tensors (<code>995 MiB</code>) using <code>vmull_s8</code>, <code>vmlal_high_s8</code>, and <code>vpaddlq_s16</code> with dynamic <code>nth * 8</code> work-stealing. Microbenchmarking <code>output.weight</code> (<code>272.8 MiB</code>) on 4× M2 hit <strong><code>10.21 GiB/s</code></strong> (<code>26.08 ms</code>) — <strong>97.3%</strong> of the measured <code>10.5 GiB/s</code> Exynos M2 memory ceiling.
       </p>
 
       <h3>3. Two-row batched !DOTPROD MoE kernels</h3>
@@ -729,15 +729,18 @@
 
       <h3>5. Zero-dependency Mali-G71 OpenCL arm_dot_acc output head (17.41 GiB/s)</h3>
       <p>
-        Upstream <code>ggml-opencl</code> rejects Mali-G71 (no <code>cl_khr_subgroups</code>, Adreno allowlist, Khronos ICD symbol mismatches). We embedded a self-contained <code>mali_q4</code> backend directly inside <code>repack.cpp</code> via runtime <code>dlopen("/vendor/lib64/libOpenCL.so")</code>, tiling <code>output.weight</code> (<code>272.8 MiB</code>) into <code>[M/64][K/32][64]</code> SoA buffers in <code>CL_MEM_ALLOC_HOST_PTR</code>. On Mali-G71 MP20, <code>output.weight</code> runs in <strong><code>15.31 ms</code> (<code>17.41 GiB/s</code>)</strong> — <strong>1.70× faster</strong> than 4× repacked Exynos M2 and bit-exact.
+        Upstream <code>ggml-opencl</code> rejects Mali-G71 (no <code>cl_khr_subgroups</code>, Adreno allowlist, Khronos ICD symbol mismatches). We embedded a self-contained <code>mali_q4</code> backend directly inside <code>repack.cpp</code> via runtime <code>dlopen("/vendor/lib64/libOpenCL.so")</code>, tiling <code>output.weight</code> (<code>272.8 MiB</code>) into <code>[M/64][K/32][64]</code> SoA buffers in <code>CL_MEM_ALLOC_HOST_PTR</code>. On Mali-G71 MP20, <code>output.weight</code> runs in <strong><code>15.31 ms</code> (<code>17.41 GiB/s</code>)</strong> — <strong>1.70× faster</strong> on that projection and <strong><code>+3.2%</code> end-to-end</strong> (<code>3.308 → 3.414 tok/s</code> in <code>k=6</code> A/B). Because the GPU keeps activation scales in FP32 while the CPU quantizer rounds them to FP16, the two paths are numerically distinct rather than bit-identical, though they produced identical greedy text on tested prompts.
       </p>
 
-      <h3>6. 28× lower flash I/O (168 to 5.88 MiB/tok)</h3>
+      <h3>6. 19.3× to 28.6× lower expert stream I/O</h3>
       <p>
-        With <code>S8-Turbo</code> and <code>--row-stream</code> freeing nearly <code>500 MiB</code> of RAM, we had headroom for a <code>600–800 MiB</code> hot-expert cache at <code>0 MiB</code> swap. Adding <code>--expert-substitute 0.15</code> raised cache hit rates to <strong><code>74–88%</code></strong> and dropped UFS reads <code>28×</code> to <strong><code>5.88 MiB/tok</code></strong>.
+        With <code>S8-Turbo</code> and <code>--row-stream</code> freeing nearly <code>500 MiB</code> of RAM, we had headroom for a <code>600–800 MiB</code> hot-expert cache with <code>0.000 MiB</code> process <code>VmSwap</code>. Adding lossy, cache-state-dependent <code>--expert-substitute 0.15</code> raised overall cache hit rates to <strong><code>74–88%</code></strong> and cut expert stream reads <strong><code>19.3×</code></strong> at <code>k=6</code> (<code>168.2 → 8.71 MiB/tok</code>) and <strong><code>28.6×</code></strong> at <code>k=4</code> (<code>5.88 MiB/tok</code>).
       </p>
 
-      <h2 id="benchmarks">5. Measured speed progression and perplexity matrix</h2>
+      <h2 id="benchmarks">5. Measured speed progression and smoke-test matrix</h2>
+      <p>
+        Note that the rows below vary routing count (<code>k=8 / 6 / 4</code>), cache size, and starting temperature. On the same 8-expert routing, <code>v1.0 → v3.0</code> gains <code>1.40×</code> (<code>1.052 → 1.476 tok/s</code>); switching to <code>k=4</code> Turbo reaches <code>3.68×</code> (<code>3.874 tok/s</code>). Both <code>--ppl-step</code> (measured on a short 113-token sample: <code>2.24 → 2.62 → 3.42</code>) and the bat-and-ball check are quick smoke tests rather than full quality benchmarks. Controlled verbatim CLI logs are committed in <a href="../benchmarks/s8-v3-raw-logs.txt"><code>benchmarks/s8-v3-raw-logs.txt</code></a>.
+      </p>
 
       <div class="chart-card">
         <div class="chart-head">
@@ -852,9 +855,9 @@
         </table>
       </div>
 
-      <h2>6. Speed-of-light physics and dead ends</h2>
+      <h2>6. Estimated dense-weight floor and dead ends</h2>
       <p>
-        Every token must read <code>1,002 MiB</code> of CPU dense weights (<code>95.4 ms</code> at <code>10.5 GiB/s</code>) plus <code>273 MiB</code> of <code>output.weight</code> on Mali-G71 (<code>15.3 ms</code> at <code>17.41 GiB/s</code>) — a dense-only floor of <strong><code>110.7 ms/tok</code> (<code>9.0 tok/s</code>)</strong> before MoE experts, DeltaNet, attention, or engram reads.
+        Under serialized stage assumptions, reading <code>1,002 MiB</code> of CPU dense weights (<code>93.2 ms</code> at <code>10.5 GiB/s</code>) plus <code>273 MiB</code> of <code>output.weight</code> on Mali-G71 (<code>15.3 ms</code> at <code>17.41 GiB/s</code>) gives an estimated dense-only floor of <strong><code>108.5 ms/tok</code> (<code>~9.2 tok/s</code>)</strong> before MoE experts, DeltaNet, attention, or engram reads.
       </p>
       <ul>
         <li><strong>Full-graph Mali-G71 OpenCL + DFlash (<code>v4.x</code>):</strong> We built a full Mali OpenCL backend (<code>mali_gemm.cl</code> with coalesced <code>arm_dot_acc</code> GEMMs and batched shared-expert IQ kernels) paired with a <code>223 MiB</code> <code>DFlash Q4_0</code> drafter (<code>61–73%</code> draft acceptance, <code>2.8–3.05 tok/verify</code> under <code>--chatml</code>). On 4 GB RAM, however, unswappable Mali ION allocations left only <code>354 MiB</code> free (triggering driver deadlocks), and lacking CPU <code>--expert-substitute</code> dropped GPU expert hit rates from <code>80%</code> to <code>12%</code> (<code>142 MiB/tok</code> UFS reads, <code>0.81–1.15 tok/s</code>). The CPU + Mali hybrid engine won cleanly.</li>
@@ -869,15 +872,20 @@
 
       <h2>7. Reproduce on your own Galaxy S8</h2>
       <p>
-        Clone the repository with USB debugging enabled. Pre-converted shard 1 weights and the optional <code>DFlash Q4_0</code> drafter are hosted at <a href="https://huggingface.co/saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF"><code>saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF</code></a> (pair with shard 2 from <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"><code>unsloth/Qwen4-35B-A3B-GGUF</code></a>).
+        Pin upstream <code>Helldez/BigMoeOnEdge</code> (<code>388f438f</code>) with its <code>Helldez/llama.cpp</code> submodule (<code>a2924f4</code>), then build, deploy, upload both shards, and launch loopback-only (<code>127.0.0.1:8787</code>). Pre-converted shard 1 weights are hosted at <a href="https://huggingface.co/saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF"><code>saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF</code></a> (pair with shard 2 from <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ1_S"><code>unsloth/Qwen4-35B-A3B-GGUF</code></a> @ <code>3260a77</code>).
       </p>
 
 <pre><code>git clone https://github.com/saim-x/qwen4-35b-a3b-s8.git
 cd qwen4-35b-a3b-s8
+git clone https://github.com/Helldez/BigMoeOnEdge.git workspace\src\BigMoeOnEdge
+git -C workspace\src\BigMoeOnEdge checkout 388f438f6ed0a6158111778903743ed2c49bf8fc
+git -C workspace\src\BigMoeOnEdge submodule update --init --recursive
 .\scripts\build-s8-engine.ps1
+.\scripts\download-model.ps1 -OutDir .\models\UD-IQ1_S
 python .\scripts\make-s8-turbo-gguf.py
 .\scripts\build-apk.ps1 -Install
 .\scripts\deploy-s8.ps1
+.\scripts\run-qwen4-s8.ps1 -LocalModelRoot .\models -PushOnly
 .\scripts\start-demo-s8.ps1</code></pre>
     </article>
   </main>
