@@ -1,15 +1,26 @@
-# Strip and push Galaxy S8 API-28 ARMv8.0-A BigMoeOnEdge binaries to /data/local/tmp/bmoe
+# Strip and push Galaxy S8 API-28 ARMv8.0-A BigMoeOnEdge binaries + UI assets to /data/local/tmp/bmoe
 param(
-    [string]$BuildBin = "E:\qwen4-s8\build-s8-api28\bin",
-    [string]$DistDir  = "E:\qwen4-s8\dist-s8",
-    [string]$NdkDir   = "E:\qwen4-s8\ndk\android-ndk-r27c"
+    [string]$Workspace = $(if ($env:BMOE_WORKSPACE) { $env:BMOE_WORKSPACE } else { Join-Path (Split-Path -Parent $PSScriptRoot) "workspace" }),
+    [string]$BuildBin  = "",
+    [string]$DistDir   = "",
+    [string]$NdkDir    = $(if ($env:ANDROID_NDK_HOME) { $env:ANDROID_NDK_HOME } else { "" })
 )
 $ErrorActionPreference = "Stop"
+
+if (-not $BuildBin) { $BuildBin = Join-Path $Workspace "build-s8-api28\bin" }
+if (-not $DistDir)  { $DistDir  = Join-Path $Workspace "dist-s8" }
+if (-not $NdkDir)   { $NdkDir   = Join-Path $Workspace "ndk\android-ndk-r27c" }
+
+if (-not (Test-Path $BuildBin)) {
+    throw "Built binaries directory not found: $BuildBin`nRun .\scripts\build-s8-engine.ps1 first or pass -BuildBin."
+}
 
 $strip = Join-Path $NdkDir "toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-strip.exe"
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
 Copy-Item "$BuildBin\*" $DistDir -Force
-Get-ChildItem $DistDir -File | ForEach-Object { & $strip --strip-unneeded $_.FullName 2>$null }
+if (Test-Path $strip) {
+    Get-ChildItem $DistDir -File | ForEach-Object { & $strip --strip-unneeded $_.FullName 2>$null }
+}
 
 adb wait-for-device
 adb shell "rm -rf /data/local/tmp/bmoe/ui /data/local/tmp/bmoe/libggml-opencl.so /data/local/tmp/bmoe/libOpenCL.so && mkdir -p /data/local/tmp/bmoe /data/local/tmp/bmoe/ui /data/local/tmp/bmoe/ui/fonts /data/local/tmp/models"
