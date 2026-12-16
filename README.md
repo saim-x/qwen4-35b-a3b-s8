@@ -14,14 +14,12 @@ No cloud calls and no root. Recorded live demos complete at **2.11 tok/s** in th
 
 ---
 
-## Screen Recordings (4× Quick View + 1.0× Originals)
-
-The hero clips below play at **4× speed** (labeled in the top bar) so you can watch the full run in 12–16 seconds. Unedited **1.0× real-time** versions are linked right underneath.
+## Recordings
 
 | Native Android App (Airplane Mode) | Headless CLI (`adb shell`) |
 | :---: | :---: |
-| <a href="assets/demo-s8-app-4x.mp4"><img src="assets/demo-s8-app-xray.png" width="260" alt="Galaxy S8 live telemetry drawer"></a> <a href="assets/demo-s8-app-4x.mp4"><img src="assets/demo-s8-app-final.png" width="260" alt="Galaxy S8 solving the $1.10 bat and ball puzzle offline"></a> | <a href="assets/demo-s8-cli-4x.mp4">Watch 12s CLI demo at 4× (`assets/demo-s8-cli-4x.mp4`)</a> |
-| **[Watch 16s at 4× speed (`demo-s8-app-4x.mp4`)](assets/demo-s8-app-4x.mp4)** · [58s uncut 1.0× original](assets/demo-s8-app.mp4) — Airplane Mode, 72 tokens at `2.11 tok/s` (`2.20 tok/s` live, `3.8 tok/s` prefill), live telemetry drawer, and `$0.05` bat-and-ball algebra. | **[Watch 12s at 4× speed (`demo-s8-cli-4x.mp4`)](assets/demo-s8-cli-4x.mp4)** · [39s 1.0× real-time excerpt](assets/demo-s8-cli.mp4) — post-model-load startup through decode summary: `2.325 tok/s`, `83.9%` overall cache hit, `6.76 MiB/tok` expert read, `0.000 MiB` process `VmSwap`, `1.14 GiB` RAM free. |
+| <a href="assets/demo-s8-app-4x.mp4"><img src="assets/demo-s8-app-xray.png" width="260" alt="Galaxy S8 live telemetry drawer"></a> <a href="assets/demo-s8-app-4x.mp4"><img src="assets/demo-s8-app-final.png" width="260" alt="Galaxy S8 solving the $1.10 bat and ball puzzle offline"></a> | <a href="assets/demo-s8-cli-4x.mp4">Watch CLI run (4×)</a> · <a href="assets/demo-s8-cli.mp4">1× excerpt</a> |
+| **[App demo (4×)](assets/demo-s8-app-4x.mp4)** · [1× uncut](assets/demo-s8-app.mp4) — `2.11 tok/s` (`3.8 tok/s` prefill), live telemetry drawer, `$0.05` algebra check. | **[CLI run (4×)](assets/demo-s8-cli-4x.mp4)** · [1× excerpt](assets/demo-s8-cli.mp4) — `2.325 tok/s`, `83.9%` cache hit, `6.76 MiB/tok` expert read, `0 MiB` process `VmSwap`. |
 
 ---
 
