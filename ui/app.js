@@ -242,7 +242,7 @@
     if (!ev || typeof ev !== "object") return;
     const wall = Number(ev.wall_ms) || 0;
     const comp = Number(ev.compute_ms) || 0;
-    const stall = Number(ev.flash_wait_ms ?? ev.stall_ms) || 0;
+    const stall = Number(ev.flash_wait_ms != null ? ev.flash_wait_ms : ev.stall_ms) || 0;
     const readMib = Number(ev.read_mib) || 0;
 
     if (wall > 0) {
@@ -265,7 +265,7 @@
       els.xReadTok.textContent = readMib > 0 ? (readMib < 10 ? readMib.toFixed(1) : readMib.toFixed(0)) + " MiB/tok" : "0 MiB (cached)";
       els.xComputeMs.textContent = comp.toFixed(0) + " ms";
       els.xStallMs.textContent = stall.toFixed(0) + " ms";
-      els.xMajflt.textContent = String(ev.majflt ?? 0) + "/tok";
+      els.xMajflt.textContent = String(ev.majflt != null ? ev.majflt : 0) + "/tok";
 
       const totalMs = Math.max(1, comp + stall);
       const compPct = Math.min(100, (comp / totalMs) * 100);
