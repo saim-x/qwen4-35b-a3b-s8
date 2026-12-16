@@ -87,9 +87,9 @@ Starting from `v2.0` (`1.339 tok/s` decode, `3.7 tok/s` prefill), we profiled ev
 ### Six Root-Cause Fixes Shipped in v3.0
 1. **Exynos 8895 Threadpool & Two-Tier big.LITTLE Barrier (`1,288×` on `tiny-moe`: `1.42 → 1,830 tok/s`):**
    - Added a persistent `owned_threadpool` with big-core-first `cpuinfo_max_freq` pinning (`workers[0..3]` → Exynos M2 `cpu4..7`, `workers[4..7]` → Cortex-A53 `cpu0..3`), `sched_yield()` backoff after `65,536` spin iterations, `io_worker` pinning to little cores, and a two-tier big.LITTLE barrier (`GGML_CPU_BIGLITTLE`, `GGML_CPU_BL_MIN_KB=3072`) so little cores skip ~4,980 small ops and only join heavy `MUL_MAT_ID`, `GATED_DELTA_NET`, and `MUL_MAT >= 3 MiB` ops.
-2. **ARMv8.0-A `!DOTPROD` Dense `4×8` NEON Repacking (`99.6%` of Exynos M2 DRAM Ceiling):**
+2. **ARMv8.0-A `!DOTPROD` Dense `4×8` NEON Repacking (`97.3%` of Exynos M2 DRAM Ceiling):**
    - `ggml_cpu_try_repack_dense_tensor()` repacks `475` dense `Q4_0`/`Q8_0` tensors (`1,268 MiB`) to ARMv8.0 `4×8` NEON at session open, with `nth * 8` dynamic work-stealing chunks.
-   - Measured `output.weight` (`272.8 MiB`) on 4× Exynos M2: **`10.46 GiB/s`** (`26.08 ms`) — **99.6%** of the Exynos M2 `10.5 GiB/s` DRAM read cap! All 555 dense `MUL_MAT`s (`1,275 MiB`) complete in `139.2 ms` (`9.15 GiB/s`).
+   - Measured `output.weight` (`272.8 MiB`) on 4× Exynos M2: **`10.21 GiB/s`** (`26.08 ms`, using binary GiB = `272.8 / 1024 / 0.02608`) — **97.3%** of the Exynos M2 `10.5 GiB/s` DRAM read cap. All 555 dense `MUL_MAT`s (`1,275 MiB`) complete in `139.2 ms` (`8.94 GiB/s`).
 3. **Custom ARMv8.0-A `!DOTPROD` MoE & K-Quant Kernels + 2-Row Batching:**
    - Rewrote `!__ARM_FEATURE_DOTPROD` NEON paths for `IQ1_S`, `IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `Q2_K`, and `Q3_K` using `vmull_s8`/`vmlal_high_s8`/`vpaddlq_s16` + `vmlaq_n_s32` vector accumulators (eliminating inner-loop NEON→GPR stalls), added 2-row batched `ggml_vec_dot_iq1_s_q8_K_2row` & `ggml_vec_dot_iq2_xxs_q8_K_2row`, and lowered `MUL_MAT_ID` `chunk_size` to `16`/`32`.
 4. **Fused Single-Pass NEON `GATED_DELTA_NET`:**
@@ -97,12 +97,14 @@ Starting from `v2.0` (`1.339 tok/s` decode, `3.7 tok/s` prefill), we profiled ev
 5. **Self-Contained Mali-G71 MP20 OpenCL `arm_dot_acc` Accelerator (`17.41 GiB/s`, `1.70×` Faster Than 4× Big CPU):**
    - Upstream `ggml-opencl` cannot run on Galaxy S8 (`Mali-G71` lacks `cl_khr_subgroups`, allowlist rejects Mali, and Khronos ICD adds ELF symbol versions missing from `/vendor/lib64/libOpenCL.so`).
    - Built a zero-build-dependency `mali_q4` backend directly into `repack.cpp` via `dlopen("/vendor/lib64/libOpenCL.so")`, using `cl_arm_integer_dot_product_accumulate_int8` (`arm_dot_acc`), tiled `[M/64][K_blocks][64]` `Q4_0` SoA layout in `CL_MEM_ALLOC_HOST_PTR`, non-blocking `clEnqueueWriteBuffer`, and direct `clEnqueueReadBuffer`.
-   - Microbenchmark on `output.weight` (`272.8 MiB`): **`15.31 ms` (`17.41 GiB/s`)** vs `26.08 ms` (`10.46 GiB/s`) on 4× repacked Exynos M2 (**1.70× faster**, **bit-exact**), and 4-token `q4_0_tiled_gemm4` hit `22.34 ms` (`5.59 ms/tok`).
-   - End-to-end A/B on S8 (`BMOE_MALI=1` vs `BMOE_MALI=0`): character-for-character identical output, **`3.414 tok/s` vs `3.308 tok/s`** (`-10.0 ms/tok`, `-93 ms` CPU-s/tok, `0.000 MiB` swap).
-6. **28× Flash I/O Reduction (`168 → 5.85 MiB/tok`) via `--row-stream` + Hot-Expert Cache + `--expert-substitute 0.15`:**
-   - Row-streaming `token_embd.weight` (`273 MiB`) leaves `1,100–1,250 MiB` `MemAvailable` at `session-ready`, unlocking `600–800 MiB` (CLI) / `350 MiB` (live Android APK) of hot-expert cache with `0.000 MiB` swap and `74–88%` hit rates.
+   - Microbenchmark on `output.weight` (`272.8 MiB`): **`15.31 ms` (`17.41 GiB/s`)** vs `26.08 ms` (`10.21 GiB/s`) on 4× repacked Exynos M2 (**1.70× faster** on that projection), and 4-token `q4_0_tiled_gemm4` hit `22.34 ms` (`5.59 ms/tok`). Note: GPU retains FP32 activation scales while CPU rounds them to FP16, so the paths are numerically distinct rather than bit-identical.
+   - End-to-end A/B on S8 (`BMOE_MALI=1` vs `BMOE_MALI=0`): identical greedy output on tested prompts, **`3.414 tok/s` vs `3.308 tok/s`** (`+3.2%` end-to-end, `-10.0 ms/tok`, `-93 ms` CPU-s/tok, `0.000 MiB` process `VmSwap`).
+6. **`19.3×` (`k=6`) to `28.6×` (`k=4`) Expert Stream I/O Reduction via `--row-stream` + Hot-Expert Cache + `--expert-substitute 0.15`:**
+   - Row-streaming `token_embd.weight` (`273 MiB`) leaves `1,100–1,250 MiB` `MemAvailable` at `session-ready`, unlocking `600–800 MiB` (CLI) / `350 MiB` (live Android APK) of hot-expert cache with `0.000 MiB` process `VmSwap` and `74–88%` overall cache hit rates. Note: `--expert-substitute 0.15` is a lossy, cache-state-dependent routing policy.
 
-### V3.0 Measured Benchmark & `--ppl-step` Perplexity Matrix (`SM-G950F`, Stock Android 9)
+### V3.0 Measured Benchmark & `--ppl-step` Smoke-Test Matrix (`SM-G950F`, Stock Android 9)
+
+Verbatim controlled 4-case raw CLI logs (temperature, `/proc/meminfo` before & after, `k=4/6/8`, and Mali ON vs OFF ablation) are stored in [benchmarks/s8-v3-raw-logs.txt](../benchmarks/s8-v3-raw-logs.txt) (measured at `28.7–31.0°C`: `2.541 tok/s` / `5.58 MiB/tok` @ `k=4`, `2.351–2.516 tok/s` @ `k=6`, `1.968 tok/s` @ `k=8` full routing). Earlier boost-clocked peak runs are listed below alongside the controlled baseline rows:
 
 | Mode / Configuration | Start Temp | Decode (`tok/s`) | Prefill (`tok/s`) | Flash Read (`MiB/tok`) | Cache Hit | `--ppl-step` (113 tok) | Next-Tok Hit | Bat & Ball (`$0.05`) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
@@ -115,8 +117,8 @@ Starting from `v2.0` (`1.339 tok/s` decode, `3.7 tok/s` prefill), we profiled ev
 | `v2.0` `S8-Turbo` (`k=6, c=0, t=4`) | `33°C` | `1.339` | `3.7` | `168.2` | `0%` | — | — | Pass (`$0.05`) |
 | `v1.0` `UD-IQ1_S` (`k=8, c=0, t=4, mmap`) | `32°C` | `1.052` | `2.1` | `224.0` | `0%` | `2.2379` | `78.8%` | Pass (`$0.05`) |
 
-### Hardware Speed-of-Light Physics & Rejected V3 Dead Ends
-- **Exynos 8895 LPDDR4X Physical Ceiling:** Every single decode token MUST read `1,002 MiB` of CPU dense weights (`attn_qkv_gate`, `ssm_out`, `attn_q/o`, `hc_*`, `shexp`) + `273 MiB` `output.weight` on Mali-G71. At `10.5 GiB/s` (CPU) + `17.41 GiB/s` (Mali-G71), **the dense-only bandwidth floor is `95.4 + 15.3 = 110.7 ms/tok` (`9.0 tok/s`)** before any MoE experts (`~114–171 MiB` `!DOTPROD`), 30 DeltaNet layers, attention, norms, or engram reads. A naive 10× speedup on single-token Qwen4-35B decode is physically bounded by 2017 LPDDR4X bandwidth unless dense weights are destroyed (which we tested and rejected below).
+### Estimated Dense-Weight Bandwidth Floor & Rejected V3 Dead Ends
+- **Estimated Exynos 8895 LPDDR4X Dense-Only Floor:** Under serialized stage assumptions, reading `1,002 MiB` of CPU dense weights (`93.2 ms` at `10.5 GiB/s`) + `273 MiB` `output.weight` on Mali-G71 (`15.3 ms` at `17.41 GiB/s`) gives an **estimated dense-only floor of `108.5 ms/tok` (`~9.2 tok/s`)** before MoE experts (`~114–171 MiB` `!DOTPROD`), 30 DeltaNet layers, attention, norms, or engram reads.
 - **Rejected Dead Ends (Measured & Discarded):**
   - `S8-Turbo-v3-Q2K` (`Q2_K` on `attn_qkv_gate`/`ssm_out`/`hc_*`/`shexp`): saved `330 MiB` RAM, but degraded `--ppl-step` from `2.62 → 4.75` (`76.1% → 64.6%`), failed bat-and-ball (`$0.10`), and hallucinated prose.
   - `--mtp --draft 2/3` speculative decoding on CPU: fit in RAM (`0 MiB` swap, `39–43%` acceptance), but dropped speed to `1.69–1.83 tok/s` because 4-token verify is `!DOTPROD` compute-bound (`731 ms/verify`) and widens routed experts `3.5×`.
