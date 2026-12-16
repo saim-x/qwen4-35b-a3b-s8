@@ -8,7 +8,7 @@ Captured via ADB on stock non-root Samsung Android 9 (`SDK 28`) on 2026-12-14.
 | :--- | :--- | :--- |
 | Model / Device | `SM-G950F` (`dreamltexx` / `dreamlte`) | Global Exynos variant (unlockable bootloader if root/headless mode is ever needed) |
 | SoC | Samsung Exynos 8895 | 4x Cortex-A53 (`1.69 GHz`, `0x41/0xd03`) + 4x Exynos M2 Mongoose (`2.31 GHz`, `0x53/0x001`) |
-| CPU ISA | ARMv8.0-A (`fp asimd evtstrm aes pmull sha1 sha2 crc32`) | **No `dotprod`, `fp16`, or `i8mm`** — binaries must ship an ARMv8.0-A CPU backend to avoid `SIGILL` |
+| CPU ISA | ARMv8.0-A (`fp asimd evtstrm aes pmull sha1 sha2 crc32`) | **No `dotprod`, `fp16`, or `i8mm`**; binaries must ship an ARMv8.0-A CPU backend to avoid `SIGILL` |
 | GPU | ARM Mali-G71 MP20 | `libvulkan.so` and `libOpenCL.so` present in `/vendor/lib64/` |
 | Kernel | Linux `4.4.111` `aarch64` | Predates `io_uring`; flash streaming uses multi-threaded `pread()` / `O_DIRECT` + `mmap` |
 | Android / Root | Android 9 (`API 28`), non-root stock (`verifiedboot=green`) | `/data/local/tmp` supports native ARM64 execution (`EXEC_OK`), `Max address space = unlimited`, `overcommit_memory = 1` |
@@ -69,16 +69,16 @@ Tested on the same `SM-G950F` after profiling with `--compute-trace` (which reve
 
 | Experiment | Decode (`tok/s`) | Prefill (`tok/s`) | Dense RAM | Swap | I/O Stall | Verdict / Notes |
 | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
-| **`S8-Turbo` + LTO (`6 exp`, `anon`) — V2 Winner** | **`1.339`** (**+27%**) | **`3.6–3.7`** (**+76%**) | **`1,274 MiB`** (`-222 MiB`) | **`0–150 MiB`** | **`47–51 ms`** | Best speed + RAM + accuracy (`$0.05` & factual QA clean); fits alongside native APK |
+| **`S8-Turbo` + LTO (`6 exp`, `anon`, V2 Winner)** | **`1.339`** (**+27%**) | **`3.6–3.7`** (**+76%**) | **`1,274 MiB`** (`-222 MiB`) | **`0–150 MiB`** | **`47–51 ms`** | Best speed + RAM + accuracy (`$0.05` & factual QA clean); fits alongside native APK |
 | `S8-Turbo` (`8 exp` lossless, `anon`) | `1.231` | `3.2` | `1,274 MiB` | `0–232 MiB` | `75–80 ms` | Full 8-expert lossless with `-222 MiB` dense RAM |
 | `UD-IQ1_S` (`6 exp`, `anon`, `--ctx-checkpoints 0`) | `1.294` | `3.5` | `1,496 MiB` | `0 MiB` | `54 ms` | Strong speedup; `S8-Turbo` beats it on speed & `-222 MiB` RAM |
 | `UD-IQ1_S` (`8 exp`, `anon`, `--ctx-checkpoints 0`) | `1.231` | `3.5` | `1,496 MiB` | `0 MiB` | `86 ms` | Cool baseline record (`32.7°C` start) |
 | `UD-IQ1_S` (`5 exp`, `anon`) | `1.215` | `2.8` | `1,496 MiB` | `0 MiB` | `38 ms` | Slightly slower than 6-exp once warm; keep 6-exp for better quality |
-| `UD-IQ1_S` (`--route-ahead 1`, `8 / 6 exp`) | `1.196 / 1.203` | `2.9 / 1.0` | `1,496 MiB` | `0 MiB` | `66–106 ms` | Only 58% router agreement; hurt prefill — rejected |
-| `UD-IQ1_S` (`--ngram`, lossless) | `0.988` | `3.1` | `1,496 MiB` | `0 MiB` | `87 ms` | Only 10.8% steps drafted on general prose — rejected |
-| `UD-IQ1_S` (`--mtp`, 2B built-in head) | Swap-bound | — | `~3.0 GiB` | Full | — | 2B MTP head exceeds 4 GB RAM — rejected |
-| `UD-IQ1_S` (`--drafter dflash-Q4_K_M`, `229 MiB`) | Verify-bound | — | `~1.7 GiB` | Low | — | Batch verify widens 256-expert reads N× with 0 cache — rejected |
-| `UD-IQ1_S` (`--n-expert-used 4`) | `0.127` / slow | — | `1,496 MiB` | `0 MiB` | — | Pathological slowdown on `qwen4exp` at `k=4` — rejected |
+| `UD-IQ1_S` (`--route-ahead 1`, `8 / 6 exp`) | `1.196 / 1.203` | `2.9 / 1.0` | `1,496 MiB` | `0 MiB` | `66–106 ms` | Only 58% router agreement; hurt prefill (rejected) |
+| `UD-IQ1_S` (`--ngram`, lossless) | `0.988` | `3.1` | `1,496 MiB` | `0 MiB` | `87 ms` | Only 10.8% steps drafted on general prose (rejected) |
+| `UD-IQ1_S` (`--mtp`, 2B built-in head) | Swap-bound | `n/a` | `~3.0 GiB` | Full | `n/a` | 2B MTP head exceeds 4 GB RAM (rejected) |
+| `UD-IQ1_S` (`--drafter dflash-Q4_K_M`, `229 MiB`) | Verify-bound | `n/a` | `~1.7 GiB` | Low | `n/a` | Batch verify widens 256-expert reads N× with 0 cache (rejected) |
+| `UD-IQ1_S` (`--n-expert-used 4`) | `0.127` / slow | `n/a` | `1,496 MiB` | `0 MiB` | `n/a` | Pathological slowdown on `qwen4exp` at `k=4` (rejected) |
 
 ## V3.0 Runtime Architecture Overhaul (Hybrid Exynos 8895 + Mali-G71 OpenCL)
 
@@ -89,7 +89,7 @@ Starting from `v2.0` (`1.339 tok/s` decode, `3.7 tok/s` prefill), we profiled ev
    - Added a persistent `owned_threadpool` with big-core-first `cpuinfo_max_freq` pinning (`workers[0..3]` → Exynos M2 `cpu4..7`, `workers[4..7]` → Cortex-A53 `cpu0..3`), `sched_yield()` backoff after `65,536` spin iterations, `io_worker` pinning to little cores, and a two-tier big.LITTLE barrier (`GGML_CPU_BIGLITTLE`, `GGML_CPU_BL_MIN_KB=3072`) so little cores skip ~4,980 small ops and only join heavy `MUL_MAT_ID`, `GATED_DELTA_NET`, and `MUL_MAT >= 3 MiB` ops.
 2. **ARMv8.0-A `!DOTPROD` Dense `4×8` NEON Repacking (`97.3%` of Exynos M2 DRAM Ceiling):**
    - `ggml_cpu_try_repack_dense_tensor()` repacks `475` dense `Q4_0`/`Q8_0` tensors (`1,268 MiB`) to ARMv8.0 `4×8` NEON at session open, with `nth * 8` dynamic work-stealing chunks.
-   - Measured `output.weight` (`272.8 MiB`) on 4× Exynos M2: **`10.21 GiB/s`** (`26.08 ms`, using binary GiB = `272.8 / 1024 / 0.02608`) — **97.3%** of the Exynos M2 `10.5 GiB/s` DRAM read cap. All 555 dense `MUL_MAT`s (`1,275 MiB`) complete in `139.2 ms` (`8.94 GiB/s`).
+   - Measured `output.weight` (`272.8 MiB`) on 4× Exynos M2: **`10.21 GiB/s`** (`26.08 ms`, using binary GiB = `272.8 / 1024 / 0.02608`, or **97.3%** of the Exynos M2 `10.5 GiB/s` DRAM read cap). All 555 dense `MUL_MAT`s (`1,275 MiB`) complete in `139.2 ms` (`8.94 GiB/s`).
 3. **Custom ARMv8.0-A `!DOTPROD` MoE & K-Quant Kernels + 2-Row Batching:**
    - Rewrote `!__ARM_FEATURE_DOTPROD` NEON paths for `IQ1_S`, `IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `Q2_K`, and `Q3_K` using `vmull_s8`/`vmlal_high_s8`/`vpaddlq_s16` + `vmlaq_n_s32` vector accumulators (eliminating inner-loop NEON→GPR stalls), added 2-row batched `ggml_vec_dot_iq1_s_q8_K_2row` & `ggml_vec_dot_iq2_xxs_q8_K_2row`, and lowered `MUL_MAT_ID` `chunk_size` to `16`/`32`.
 4. **Fused Single-Pass NEON `GATED_DELTA_NET`:**
@@ -114,7 +114,7 @@ Verbatim controlled 4-case raw CLI logs (temperature, `/proc/meminfo` before & a
 | `v3.0` Quality CLI safe-RAM (`k=6, c=600, sub=0.15, t=8, MALI=1`) | `36.5°C` | **`3.172`** | `3.4` | `14.56` | `74.8%` | `2.6197` | `76.1%` | Pass (`$0.05`) |
 | `v3.0` Quality CLI CPU-only (`k=6, c=800, sub=0.15, t=8, MALI=0`) | `35.1°C` | `3.308` | `3.2` | `8.71` | `74.5%` | `2.6197` | `76.1%` | Pass (`$0.05`) |
 | `v3.0` Lossless exact (`k=8, c=800, sub=0, t=8, MALI=1`) | `36.6°C` | `1.476` | `2.9` | `77.74` | `56.8%` | **`2.2379`** | **`78.8%`** | Pass (`$0.05`) |
-| `v2.0` `S8-Turbo` (`k=6, c=0, t=4`) | `33°C` | `1.339` | `3.7` | `168.2` | `0%` | — | — | Pass (`$0.05`) |
+| `v2.0` `S8-Turbo` (`k=6, c=0, t=4`) | `33°C` | `1.339` | `3.7` | `168.2` | `0%` | `n/a` | `n/a` | Pass (`$0.05`) |
 | `v1.0` `UD-IQ1_S` (`k=8, c=0, t=4, mmap`) | `32°C` | `1.052` | `2.1` | `224.0` | `0%` | `2.2379` | `78.8%` | Pass (`$0.05`) |
 
 ### Estimated Dense-Weight Bandwidth Floor & Rejected V3 Dead Ends
