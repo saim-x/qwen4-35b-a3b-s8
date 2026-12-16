@@ -592,7 +592,7 @@
       </div>
 
       <p>
-        Alibaba's <strong>Qwen4-35B-A3B</strong> (<code>qwen4exp</code>) pairs a 35-billion-parameter Mixture-of-Experts backbone with a 20-billion-parameter per-layer n-gram engram table — <strong>56,376,690,560 stored parameters</strong>, taking <strong>21.04 GB (19.59 GiB)</strong> on disk in <code>UD-IQ1_S</code> quantization. Only a small fraction of those parameters is accessed per token, while Android 9 uses about 1.2 GiB of the S8's 3.59 GiB RAM at idle.
+        Alibaba's <strong>Qwen4-35B-A3B</strong> (<code>qwen4exp</code>) pairs a 35-billion-parameter Mixture-of-Experts backbone with a 20-billion-parameter per-layer n-gram engram table (<strong>56,376,690,560 stored parameters</strong>, taking <strong>21.04 GB / 19.59 GiB</strong> on disk in <code>UD-IQ1_S</code> quantization). Only a small fraction of those parameters is accessed per token, while Android 9 uses about 1.2 GiB of the S8's 3.59 GiB RAM at idle.
       </p>
       <p>
         Across several days of silicon profiling, custom ARMv8.0-A NEON and Mali OpenCL kernel work, and honest dead ends on a spare unrooted phone, we moved decode from <code>1.052 tok/s</code> (<code>v1.0</code>, <code>k=8</code>) to <code>1.476 tok/s</code> at full 8-expert routing (<code>1.40×</code>), <code>3.441 tok/s</code> in 6-expert Quality mode, and <strong><code>3.874 tok/s</code></strong> in 4-expert Turbo mode (<code>3.68×</code>), cut expert stream I/O <code>19.3×</code> at <code>k=6</code> (<code>28.6×</code> at <code>k=4</code>), and built a <code>16.5 KiB</code> native Android WebView shell with live hardware telemetry.
@@ -609,7 +609,7 @@
             <source src="../assets/demo-s8-app-4x.mp4" type="video/mp4">
           </video>
           <div class="media-meta">
-            <strong>Native Android app</strong> · <a href="../assets/demo-s8-app.mp4">1× uncut (58s)</a> — Airplane Mode, <code>2.11 tok/s</code>, live sparkline, Exynos clocks, and <code>$0.05</code> output
+            <strong>Native Android app</strong> · <a href="../assets/demo-s8-app.mp4">1× uncut (58s)</a>. Airplane Mode, <code>2.11 tok/s</code>, live sparkline, Exynos clocks, and <code>$0.05</code> output
           </div>
         </div>
 
@@ -619,7 +619,7 @@
               <source src="../assets/demo-s8-cli-4x.mp4" type="video/mp4">
             </video>
             <div class="media-meta">
-              <strong>Headless CLI excerpt</strong> · <a href="../assets/demo-s8-cli.mp4">1× real-time (39s)</a> — <code>BMOE_MALI=1</code>, <code>2.325 tok/s</code>, <code>83.9%</code> cache hit, <code>6.76 MiB/tok</code> read
+              <strong>Headless CLI excerpt</strong> · <a href="../assets/demo-s8-cli.mp4">1× real-time (39s)</a>. <code>BMOE_MALI=1</code>, <code>2.325 tok/s</code>, <code>83.9%</code> cache hit, <code>6.76 MiB/tok</code> read
             </div>
           </div>
 
@@ -653,7 +653,7 @@
             <tr>
               <td><strong>CPU</strong></td>
               <td>4× Exynos M2 (<code>2.31 GHz</code>) + 4× Cortex-A53 (<code>1.69 GHz</code>)</td>
-              <td>ARMv8.0-A only — no <code>dotprod</code>, <code>fp16</code>, or <code>i8mm</code></td>
+              <td>ARMv8.0-A only (no <code>dotprod</code>, <code>fp16</code>, or <code>i8mm</code>)</td>
             </tr>
             <tr>
               <td><strong>LPDDR4X bandwidth</strong></td>
@@ -714,7 +714,7 @@
 
       <h3>2. ARMv8.0-A !DOTPROD 4×8 NEON dense repacking (97.3% of DRAM cap)</h3>
       <p>
-        Because Exynos 8895 lacks ARMv8.2 <code>sdot</code>, we wrote an ARMv8.0-A <code>4×8</code> NEON repacker for all 474 resident <code>Q4_0</code>/<code>Q8_0</code> dense tensors (<code>995 MiB</code>) using <code>vmull_s8</code>, <code>vmlal_high_s8</code>, and <code>vpaddlq_s16</code> with dynamic <code>nth * 8</code> work-stealing. Microbenchmarking <code>output.weight</code> (<code>272.8 MiB</code>) on 4× M2 hit <strong><code>10.21 GiB/s</code></strong> (<code>26.08 ms</code>) — <strong>97.3%</strong> of the measured <code>10.5 GiB/s</code> Exynos M2 memory ceiling.
+        Because Exynos 8895 lacks ARMv8.2 <code>sdot</code>, we wrote an ARMv8.0-A <code>4×8</code> NEON repacker for all 474 resident <code>Q4_0</code>/<code>Q8_0</code> dense tensors (<code>995 MiB</code>) using <code>vmull_s8</code>, <code>vmlal_high_s8</code>, and <code>vpaddlq_s16</code> with dynamic <code>nth * 8</code> work-stealing. Microbenchmarking <code>output.weight</code> (<code>272.8 MiB</code>) on 4× M2 hit <strong><code>10.21 GiB/s</code></strong> (<code>26.08 ms</code>, or <strong>97.3%</strong> of the measured <code>10.5 GiB/s</code> Exynos M2 memory ceiling).
       </p>
 
       <h3>3. Two-row batched !DOTPROD MoE kernels</h3>
@@ -729,7 +729,7 @@
 
       <h3>5. Zero-dependency Mali-G71 OpenCL arm_dot_acc output head (17.41 GiB/s)</h3>
       <p>
-        Upstream <code>ggml-opencl</code> rejects Mali-G71 (no <code>cl_khr_subgroups</code>, Adreno allowlist, Khronos ICD symbol mismatches). We embedded a self-contained <code>mali_q4</code> backend directly inside <code>repack.cpp</code> via runtime <code>dlopen("/vendor/lib64/libOpenCL.so")</code>, tiling <code>output.weight</code> (<code>272.8 MiB</code>) into <code>[M/64][K/32][64]</code> SoA buffers in <code>CL_MEM_ALLOC_HOST_PTR</code>. On Mali-G71 MP20, <code>output.weight</code> runs in <strong><code>15.31 ms</code> (<code>17.41 GiB/s</code>)</strong> — <strong>1.70× faster</strong> on that projection and <strong><code>+3.2%</code> end-to-end</strong> (<code>3.308 → 3.414 tok/s</code> in <code>k=6</code> A/B). Because the GPU keeps activation scales in FP32 while the CPU quantizer rounds them to FP16, the two paths are numerically distinct rather than bit-identical, though they produced identical greedy text on tested prompts.
+        Upstream <code>ggml-opencl</code> rejects Mali-G71 (no <code>cl_khr_subgroups</code>, Adreno allowlist, Khronos ICD symbol mismatches). We embedded a self-contained <code>mali_q4</code> backend directly inside <code>repack.cpp</code> via runtime <code>dlopen("/vendor/lib64/libOpenCL.so")</code>, tiling <code>output.weight</code> (<code>272.8 MiB</code>) into <code>[M/64][K/32][64]</code> SoA buffers in <code>CL_MEM_ALLOC_HOST_PTR</code>. On Mali-G71 MP20, <code>output.weight</code> runs in <strong><code>15.31 ms</code> (<code>17.41 GiB/s</code>)</strong>, which is <strong>1.70× faster</strong> on that projection and <strong><code>+3.2%</code> end-to-end</strong> (<code>3.308 → 3.414 tok/s</code> in <code>k=6</code> A/B). Because the GPU keeps activation scales in FP32 while the CPU quantizer rounds them to FP16, the two paths are numerically distinct rather than bit-identical, though they produced identical greedy text on tested prompts.
       </p>
 
       <h3>6. 19.3× to 28.6× lower expert stream I/O</h3>
@@ -839,7 +839,7 @@
               <td class="num">3.7 t/s</td>
               <td class="num">168.2 MiB/t</td>
               <td class="num">0%</td>
-              <td class="num">—</td>
+              <td class="num">n/a</td>
               <td><span class="pass">Pass ($0.05)</span></td>
             </tr>
             <tr>
