@@ -468,10 +468,20 @@ button, [role="button"], .chip {
   font-weight: 600;
 }
 
+.icon-pill:focus,
+.icon-btn:focus,
+.telemetry-strip:focus {
+  outline: none;
+}
+
 .legend-item {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+
+.legend-item strong {
+  margin-left: 3px;
 }
 
 .dot {
