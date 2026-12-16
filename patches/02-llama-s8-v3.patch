@@ -573,7 +573,7 @@ index 5a4a9e8..0ee662a 100644
          }
  
          // disable for NUMA
-@@ -3273,6 +3336,22 @@ static int ggml_cpu_try_fuse_ops(
+@@ -3273,6 +3336,24 @@ static int ggml_cpu_try_fuse_ops(
      return 0;
  }
  
@@ -582,13 +582,15 @@ index 5a4a9e8..0ee662a 100644
 +        return true;
 +    }
 +    if (node->op == GGML_OP_MUL_MAT && node->src[0]) {
-+        static size_t min_bytes = 0;
-+        if (min_bytes == 0) {
++        static _Atomic size_t min_bytes = 0;
++        size_t mb = atomic_load_explicit(&min_bytes, memory_order_relaxed);
++        if (mb == 0) {
 +            const char * env = getenv("GGML_CPU_BL_MIN_KB");
 +            size_t kb = (env && env[0] != '\0') ? (size_t) strtoul(env, NULL, 10) : 3072u;
-+            min_bytes = kb > 0 ? kb * 1024u : 1u;
++            mb = kb > 0 ? kb * 1024u : 1u;
++            atomic_store_explicit(&min_bytes, mb, memory_order_relaxed);
 +        }
-+        return ggml_nbytes(node->src[0]) >= min_bytes;
++        return ggml_nbytes(node->src[0]) >= mb;
 +    }
 +    return false;
 +}
@@ -596,7 +598,7 @@ index 5a4a9e8..0ee662a 100644
  static thread_ret_t ggml_graph_compute_thread(void * data) {
      struct ggml_compute_state * state = (struct ggml_compute_state *) data;
      struct ggml_threadpool    * tp    = state->threadpool;
-@@ -3286,9 +3365,17 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+@@ -3286,9 +3367,17 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
      set_numa_thread_affinity(state->ith);
  #endif
  
@@ -615,7 +617,7 @@ index 5a4a9e8..0ee662a 100644
          /*.wsize      =*/ cplan->work_size,
          /*.wdata      =*/ cplan->work_data,
          /*.threadpool =*/ tp,
-@@ -3301,36 +3388,106 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+@@ -3301,36 +3390,106 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
      GGML_PRINT_DEBUG("thread #%d compute-start cplan %p last-graph %d\n", state->ith, (const void *)cplan, state->last_graph);
  #endif
  
@@ -745,7 +747,7 @@ index 5a4a9e8..0ee662a 100644
      }
  
  #ifdef GGML_USE_OPENMP
-@@ -3339,8 +3496,6 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+@@ -3339,8 +3498,6 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
      GGML_PRINT_DEBUG("thread #%d compute-done cplan %p last-graph %d\n", state->ith, (const void *)cplan, state->last_graph);
  #endif
  
@@ -754,7 +756,7 @@ index 5a4a9e8..0ee662a 100644
  #ifdef GGML_USE_CPU_RISCV64_SPACEMIT
      ggml_backend_cpu_riscv64_spacemit_clear_numa_thread_affinity_threaded(state->ith);
  #endif
-@@ -3505,6 +3660,10 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
+@@ -3505,6 +3662,10 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
          threadpool->abort            = -1;
          threadpool->workers          = NULL;
          threadpool->n_threads        = tpp->n_threads;
@@ -765,7 +767,7 @@ index 5a4a9e8..0ee662a 100644
          threadpool->poll             = tpp->poll;
          threadpool->prio             = tpp->prio;
          threadpool->ec               = GGML_STATUS_SUCCESS;
-@@ -3534,19 +3693,72 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
+@@ -3534,19 +3695,72 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
      ggml_cond_init(&threadpool->cond);
  
      // Spin the threads for all workers, and update CPU placements.
@@ -846,7 +848,7 @@ index 5a4a9e8..0ee662a 100644
      if (!threadpool->pause) {
          // Update main thread prio and affinity at the start, otherwise we'll do it in resume
          ggml_thread_apply_priority(threadpool->prio);
-@@ -3587,6 +3799,7 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+@@ -3587,6 +3801,7 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
          threadpool->cgraph           = cgraph;
          threadpool->cplan            = cplan;
          threadpool->current_chunk    = 0;
@@ -1036,7 +1038,7 @@ index 001c977..b7dde00 100644
 +        // Fast single-pass fused decode path (n_tokens == 1, K == 1, !src_pk, !kda):
 +        // Each row j of s_out is 100% independent of all other rows -> read s_in ONCE,
 +        // update & write s_out ONCE while hot in L1/registers, zero memcpy, 4x less DRAM traffic!
-+        if (n_tokens == 1 && !src_pk && !kda && K == 1 && (S_v % 4) == 0) {
++        if (n_tokens == 1 && !src_pk && !kda && K == 1 && (S_v % 8) == 0) {
 +            const float * q_d = (const float *)((const char *)src_q->data + iq3 * nbq3 + iq1 * nbq1);
 +            const float * k_d = (const float *)((const char *)src_k->data + ik3 * nbk3 + ik1 * nbk1);
 +            const float * v_d = (const float *)((const char *)src_v->data + iv3 * nbv3 + iv1 * nbv1);
@@ -1147,7 +1149,7 @@ index f515c57..9c9a1e3 100644
          int64_t chunk_size0 = (nr0 + nth_scaled - 1) / nth_scaled;
          int64_t nchunk0     = (nr0 + chunk_size0 - 1) / chunk_size0;
  
-@@ -5210,13 +5217,512 @@ static size_t ggml_backend_cpu_repack_buffer_type_get_alignment(ggml_backend_buf
+@@ -5210,13 +5217,519 @@ static size_t ggml_backend_cpu_repack_buffer_type_get_alignment(ggml_backend_buf
  }
  
  namespace ggml::cpu::repack {
@@ -1461,6 +1463,12 @@ index f515c57..9c9a1e3 100644
 +        cl_int err = 0;
 +        size_t gs = (size_t) M_pad;
 +        size_t ls = 64;
++        auto check_cl = [](cl_int rc, const char * what) {
++            if (rc != 0) {
++                std::fprintf(stderr, "mali_q4: %s failed (cl_int=%d)\n", what, (int) rc);
++                GGML_ABORT("mali_q4 OpenCL dispatch failed");
++            }
++        };
 +
 +        int t = 0;
 +        while (t + 4 <= ne11) {
@@ -1468,52 +1476,53 @@ index f515c57..9c9a1e3 100644
 +                const float * row_x = (const float *) ((const char *) src1->data + (size_t)(t + u) * src1->nb[1]);
 +                quantize_x_q8_0(row_x, Kb, r.h_xq.data() + u * K, r.h_xd.data() + u * Kb, r.h_xs.data() + u * Kb);
 +            }
-+            r.clEnqueueWriteBuffer(r.q, r.b_xq, 0, 0, (size_t) 4 * K, r.h_xq.data(), 0, nullptr, nullptr);
-+            r.clEnqueueWriteBuffer(r.q, r.b_xd, 0, 0, (size_t) 4 * Kb * sizeof(float), r.h_xd.data(), 0, nullptr, nullptr);
-+            r.clEnqueueWriteBuffer(r.q, r.b_xs, 0, 0, (size_t) 4 * Kb * sizeof(int32_t), r.h_xs.data(), 0, nullptr, nullptr);
++            check_cl(r.clEnqueueWriteBuffer(r.q, r.b_xq, 0, 0, (size_t) 4 * K, r.h_xq.data(), 0, nullptr, nullptr), "write b_xq (4)");
++            check_cl(r.clEnqueueWriteBuffer(r.q, r.b_xd, 0, 0, (size_t) 4 * Kb * sizeof(float), r.h_xd.data(), 0, nullptr, nullptr), "write b_xd (4)");
++            check_cl(r.clEnqueueWriteBuffer(r.q, r.b_xs, 0, 0, (size_t) 4 * Kb * sizeof(int32_t), r.h_xs.data(), 0, nullptr, nullptr), "write b_xs (4)");
 +
-+            r.clSetKernelArg(r.k_gemm4, 0, sizeof(cl_mem), &b_qs);
-+            r.clSetKernelArg(r.k_gemm4, 1, sizeof(cl_mem), &b_d);
-+            r.clSetKernelArg(r.k_gemm4, 2, sizeof(cl_mem), &r.b_xq);
-+            r.clSetKernelArg(r.k_gemm4, 3, sizeof(cl_mem), &r.b_xd);
-+            r.clSetKernelArg(r.k_gemm4, 4, sizeof(cl_mem), &r.b_xs);
-+            r.clSetKernelArg(r.k_gemm4, 5, sizeof(cl_mem), &r.b_y);
-+            r.clSetKernelArg(r.k_gemm4, 6, sizeof(int), &Kb);
-+            r.clSetKernelArg(r.k_gemm4, 7, sizeof(int), &M);
-+            r.clEnqueueNDRangeKernel(r.q, r.k_gemm4, 1, nullptr, &gs, &ls, 0, nullptr, nullptr);
++            check_cl(r.clSetKernelArg(r.k_gemm4, 0, sizeof(cl_mem), &b_qs), "arg0 gemm4");
++            check_cl(r.clSetKernelArg(r.k_gemm4, 1, sizeof(cl_mem), &b_d), "arg1 gemm4");
++            check_cl(r.clSetKernelArg(r.k_gemm4, 2, sizeof(cl_mem), &r.b_xq), "arg2 gemm4");
++            check_cl(r.clSetKernelArg(r.k_gemm4, 3, sizeof(cl_mem), &r.b_xd), "arg3 gemm4");
++            check_cl(r.clSetKernelArg(r.k_gemm4, 4, sizeof(cl_mem), &r.b_xs), "arg4 gemm4");
++            check_cl(r.clSetKernelArg(r.k_gemm4, 5, sizeof(cl_mem), &r.b_y), "arg5 gemm4");
++            check_cl(r.clSetKernelArg(r.k_gemm4, 6, sizeof(int), &Kb), "arg6 gemm4");
++            check_cl(r.clSetKernelArg(r.k_gemm4, 7, sizeof(int), &M), "arg7 gemm4");
++            check_cl(r.clEnqueueNDRangeKernel(r.q, r.k_gemm4, 1, nullptr, &gs, &ls, 0, nullptr, nullptr), "ndrange gemm4");
 +
 +            if (op->nb[1] == (size_t) M * sizeof(float)) {
 +                float * dst0 = (float *) ((char *) op->data + (size_t) t * op->nb[1]);
-+                r.clEnqueueReadBuffer(r.q, r.b_y, 1, 0, (size_t) 4 * M * sizeof(float), dst0, 0, nullptr, nullptr);
++                check_cl(r.clEnqueueReadBuffer(r.q, r.b_y, 1, 0, (size_t) 4 * M * sizeof(float), dst0, 0, nullptr, nullptr), "read b_y (4)");
 +            } else {
 +                float * py = (float *) r.clEnqueueMapBuffer(r.q, r.b_y, 1, MALI_CL_MAP_READ, 0, (size_t) 4 * M * sizeof(float), 0, nullptr, nullptr, &err);
++                check_cl(err != 0 ? err : (py ? 0 : -1), "map b_y (4)");
 +                for (int u = 0; u < 4; ++u) {
 +                    float * dst_row = (float *) ((char *) op->data + (size_t)(t + u) * op->nb[1]);
 +                    std::memcpy(dst_row, py + (size_t) u * M, (size_t) M * sizeof(float));
 +                }
-+                r.clEnqueueUnmapMemObject(r.q, r.b_y, py, 0, nullptr, nullptr);
++                check_cl(r.clEnqueueUnmapMemObject(r.q, r.b_y, py, 0, nullptr, nullptr), "unmap b_y (4)");
 +            }
 +            t += 4;
 +        }
 +        while (t < ne11) {
 +            const float * row_x = (const float *) ((const char *) src1->data + (size_t) t * src1->nb[1]);
 +            quantize_x_q8_0(row_x, Kb, r.h_xq.data(), r.h_xd.data(), r.h_xs.data());
-+            r.clEnqueueWriteBuffer(r.q, r.b_xq, 0, 0, (size_t) K, r.h_xq.data(), 0, nullptr, nullptr);
-+            r.clEnqueueWriteBuffer(r.q, r.b_xd, 0, 0, (size_t) Kb * sizeof(float), r.h_xd.data(), 0, nullptr, nullptr);
-+            r.clEnqueueWriteBuffer(r.q, r.b_xs, 0, 0, (size_t) Kb * sizeof(int32_t), r.h_xs.data(), 0, nullptr, nullptr);
++            check_cl(r.clEnqueueWriteBuffer(r.q, r.b_xq, 0, 0, (size_t) K, r.h_xq.data(), 0, nullptr, nullptr), "write b_xq (1)");
++            check_cl(r.clEnqueueWriteBuffer(r.q, r.b_xd, 0, 0, (size_t) Kb * sizeof(float), r.h_xd.data(), 0, nullptr, nullptr), "write b_xd (1)");
++            check_cl(r.clEnqueueWriteBuffer(r.q, r.b_xs, 0, 0, (size_t) Kb * sizeof(int32_t), r.h_xs.data(), 0, nullptr, nullptr), "write b_xs (1)");
 +
-+            r.clSetKernelArg(r.k_gemv, 0, sizeof(cl_mem), &b_qs);
-+            r.clSetKernelArg(r.k_gemv, 1, sizeof(cl_mem), &b_d);
-+            r.clSetKernelArg(r.k_gemv, 2, sizeof(cl_mem), &r.b_xq);
-+            r.clSetKernelArg(r.k_gemv, 3, sizeof(cl_mem), &r.b_xd);
-+            r.clSetKernelArg(r.k_gemv, 4, sizeof(cl_mem), &r.b_xs);
-+            r.clSetKernelArg(r.k_gemv, 5, sizeof(cl_mem), &r.b_y);
-+            r.clSetKernelArg(r.k_gemv, 6, sizeof(int), &Kb);
-+            r.clSetKernelArg(r.k_gemv, 7, sizeof(int), &M);
-+            r.clEnqueueNDRangeKernel(r.q, r.k_gemv, 1, nullptr, &gs, &ls, 0, nullptr, nullptr);
++            check_cl(r.clSetKernelArg(r.k_gemv, 0, sizeof(cl_mem), &b_qs), "arg0 gemv");
++            check_cl(r.clSetKernelArg(r.k_gemv, 1, sizeof(cl_mem), &b_d), "arg1 gemv");
++            check_cl(r.clSetKernelArg(r.k_gemv, 2, sizeof(cl_mem), &r.b_xq), "arg2 gemv");
++            check_cl(r.clSetKernelArg(r.k_gemv, 3, sizeof(cl_mem), &r.b_xd), "arg3 gemv");
++            check_cl(r.clSetKernelArg(r.k_gemv, 4, sizeof(cl_mem), &r.b_xs), "arg4 gemv");
++            check_cl(r.clSetKernelArg(r.k_gemv, 5, sizeof(cl_mem), &r.b_y), "arg5 gemv");
++            check_cl(r.clSetKernelArg(r.k_gemv, 6, sizeof(int), &Kb), "arg6 gemv");
++            check_cl(r.clSetKernelArg(r.k_gemv, 7, sizeof(int), &M), "arg7 gemv");
++            check_cl(r.clEnqueueNDRangeKernel(r.q, r.k_gemv, 1, nullptr, &gs, &ls, 0, nullptr, nullptr), "ndrange gemv");
 +
 +            float * dst_row = (float *) ((char *) op->data + (size_t) t * op->nb[1]);
-+            r.clEnqueueReadBuffer(r.q, r.b_y, 1, 0, (size_t) M * sizeof(float), dst_row, 0, nullptr, nullptr);
++            check_cl(r.clEnqueueReadBuffer(r.q, r.b_y, 1, 0, (size_t) M * sizeof(float), dst_row, 0, nullptr, nullptr), "read b_y (1)");
 +            t += 1;
 +        }
 +        return true;
@@ -1662,7 +1671,7 @@ index f515c57..9c9a1e3 100644
                  ) {
              if (op->src[1]->buffer && !ggml_backend_buft_is_host(op->src[1]->buffer->buft)) {
                  return false;
-@@ -5248,16 +5754,78 @@ class extra_buffer_type : ggml::cpu::extra_buffer_type {
+@@ -5248,16 +5761,78 @@ class extra_buffer_type : ggml::cpu::extra_buffer_type {
      }
  
      ggml::cpu::tensor_traits * get_tensor_traits(const struct ggml_tensor * op) override {
