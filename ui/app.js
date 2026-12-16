@@ -119,7 +119,7 @@
   function updateRamDisplay(rssMib) {
     if (!Number.isFinite(rssMib) || rssMib <= 0) return;
     const gib = rssMib / 1024;
-    els.mRam.textContent = gib.toFixed(2) + " / 3.6G";
+    els.mRam.textContent = gib.toFixed(2) + "/3.6G";
     const pct = Math.max(4, Math.min(100, (rssMib / TOTAL_RAM_MIB) * 100));
     els.barRam.style.width = pct.toFixed(1) + "%";
   }
@@ -217,7 +217,7 @@
     if (info.host && typeof info.host === "object") {
       const cores = info.host.cpu_threads || 8;
       state.cpuThreads = cores;
-      els.xHwMeta.textContent = "SM-G950F · " + cores + "T M2 · 350 MiB cache · Mali-G71";
+      els.xHwMeta.textContent = "SM-G950F · 4×M2 · 350 MiB cache · Mali-G71";
       if (els.mRam.textContent.startsWith("—") && typeof info.host.ram_total_mib === "number" && typeof info.host.ram_available_mib === "number") {
         const usedMib = Math.max(0, info.host.ram_total_mib - info.host.ram_available_mib);
         updateRamDisplay(usedMib);
