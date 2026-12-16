@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8</title>
-  <meta name="description" content="How we ran Alibaba's Qwen4-35B-A3B (56.4B stored params, 21.04 GB / 19.59 GiB on disk) offline in Airplane Mode on a stock non-root 2017 Samsung Galaxy S8 at 2.11–3.87 tok/s with 0 MiB process VmSwap.">
+  <meta name="description" content="How we ran Alibaba's Qwen4-35B-A3B (56.4B stored params, 21.04 GB / 19.59 GiB on disk) offline in Airplane Mode on a stock non-root 2017 Samsung Galaxy S8 (3.59 GiB RAM) at 2.11–3.87 tok/s.">
   <meta name="author" content="Muhammad Saim">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#141415">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://saim-x.github.io/qwen4-35b-a3b-s8/blog/">
   <meta property="og:title" content="Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8">
-  <meta property="og:description" content="56.4B stored params, 21.04 GB (19.59 GiB) on disk, 2.11 tok/s live app, 3.87 tok/s peak CLI, 0 MiB process VmSwap, Airplane Mode. Custom ARMv8.0 4x8 NEON, Mali-G71 OpenCL, and O_DIRECT streaming.">
+  <meta property="og:description" content="56.4B stored params, 21.04 GB (19.59 GiB) on disk inside 3.59 GiB RAM, 2.11 tok/s live app, 3.87 tok/s peak CLI, Airplane Mode. Custom ARMv8.0 4x8 NEON, Mali-G71 OpenCL, and O_DIRECT streaming.">
   <meta property="og:image" content="https://saim-x.github.io/qwen4-35b-a3b-s8/assets/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -29,7 +29,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8">
-  <meta name="twitter:description" content="2.11 tok/s live app, 3.87 tok/s peak CLI (k=4), 5.88 MiB/tok expert read, 17.41 GiB/s Mali-G71 head, 0 MiB process VmSwap. Real measurements, 4x + 1.0x recordings, and every dead end we hit.">
+  <meta name="twitter:description" content="56.4B stored params in 3.59 GiB RAM: 2.11 tok/s live app, 3.87 tok/s peak CLI (k=4), 5.88 MiB/tok expert read, 17.41 GiB/s Mali-G71 head. Real measurements, recordings, and every dead end.">
   <meta name="twitter:image" content="https://saim-x.github.io/qwen4-35b-a3b-s8/assets/og-card.png">
 
   <!-- Typography: Instrument Sans + DM Sans + JetBrains Mono -->
@@ -569,7 +569,7 @@
       <h1>Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8</h1>
 
       <p class="lead">
-        A 2017 Samsung Galaxy S8 has 3.59 GiB of usable RAM, an ARMv8.0-A Exynos 8895 with no dotprod or fp16 instructions, Linux 4.4 without io_uring, and a Mali-G71 GPU with no OpenCL subgroups. We got Alibaba's 21.04 GB (19.59 GiB) Qwen4-35B-A3B running offline in Airplane Mode at 2.11 tok/s in the live app and up to 3.87 tok/s in headless CLI with 0 MiB process VmSwap.
+        A 2017 Samsung Galaxy S8 has 3.59 GiB of usable RAM, an ARMv8.0-A Exynos 8895 with no dotprod or fp16 instructions, Linux 4.4 without io_uring, and a Mali-G71 GPU with no OpenCL subgroups. We got Alibaba's 21.04 GB (19.59 GiB) Qwen4-35B-A3B running offline in Airplane Mode at 2.11 tok/s in the live app and up to 3.87 tok/s in headless CLI.
       </p>
 
       <div class="kpi-strip">
@@ -586,8 +586,8 @@
           <div class="kpi-lbl">Mali-G71 output head</div>
         </div>
         <div class="kpi">
-          <div class="kpi-val">0 MiB</div>
-          <div class="kpi-lbl">Process VmSwap</div>
+          <div class="kpi-val">3.59 GiB</div>
+          <div class="kpi-lbl">Usable device RAM</div>
         </div>
       </div>
 
@@ -628,7 +628,7 @@
             <div class="spec-list">
               <div class="spec-row"><span class="spec-k">Network</span><span class="spec-v">Airplane Mode (127.0.0.1)</span></div>
               <div class="spec-row"><span class="spec-k">Firmware</span><span class="spec-v">Official Android 9 · Non-root</span></div>
-              <div class="spec-row"><span class="spec-k">Process VmSwap</span><span class="spec-v">0.000 MiB (OS zRAM ~382 MiB)</span></div>
+              <div class="spec-row"><span class="spec-k">CLI Process VmSwap</span><span class="spec-v">0.000 MiB (OS zRAM ~365–466 MiB)</span></div>
               <div class="spec-row"><span class="spec-k">Bat &amp; ball check</span><span class="spec-v">Pass ($0.05)</span></div>
             </div>
           </div>
@@ -668,7 +668,7 @@
             <tr>
               <td><strong>UFS 2.1 storage</strong></td>
               <td><code>813 MiB/s</code> idle (<code>O_DIRECT</code>, 4 lanes); <code>596–665 MiB/s</code> under load</td>
-              <td>Fast enough to stream routed experts live if swap stays at zero</td>
+              <td>Fast enough to stream routed experts live without paging the engine into swap</td>
             </tr>
             <tr>
               <td><strong>Usable RAM</strong></td>
@@ -739,13 +739,13 @@
 
       <h2 id="benchmarks">5. Measured speed progression and smoke-test matrix</h2>
       <p>
-        Note that the rows below vary routing count (<code>k=8 / 6 / 4</code>), cache size, and starting temperature. On the same 8-expert routing, <code>v1.0 → v3.0</code> gains <code>1.40×</code> (<code>1.052 → 1.476 tok/s</code>); switching to <code>k=4</code> Turbo reaches <code>3.68×</code> (<code>3.874 tok/s</code>). Both <code>--ppl-step</code> (measured on a short 113-token sample: <code>2.24 → 2.62 → 3.42</code>) and the bat-and-ball check are quick smoke tests rather than full quality benchmarks. Controlled verbatim CLI logs are committed in <a href="../benchmarks/s8-v3-raw-logs.txt"><code>benchmarks/s8-v3-raw-logs.txt</code></a>.
+        Note that the rows below vary routing count (<code>k=8 / 6 / 4</code>), cache size, and starting temperature. On the same 8-expert routing, <code>v1.0 → v3.0</code> gains <code>1.40×</code> (<code>1.052 → 1.476 tok/s</code>); switching to <code>k=4</code> Turbo reaches <code>3.68×</code> (<code>3.874 tok/s</code>). Both <code>--ppl-step</code> (measured on a short 113-token sample: <code>2.24 → 2.62 → 3.42</code>) and the bat-and-ball check are quick smoke tests rather than full quality benchmarks. Controlled verbatim CLI logs and per-token CSV traces (confirming <code>0.000 MiB</code> process <code>VmSwap</code> across all 64 decode tokens at full <code>800 MiB</code> cache) are committed in <a href="../benchmarks/s8-v3-raw-logs.txt"><code>benchmarks/s8-v3-raw-logs.txt</code></a> and <a href="../benchmarks/s8-v3-per-token.csv"><code>benchmarks/s8-v3-per-token.csv</code></a>.
       </p>
 
       <div class="chart-card">
         <div class="chart-head">
           <div class="chart-title">Decode throughput progression on retail Galaxy S8 (SM-G950F)</div>
-          <div class="chart-sub">Tokens/sec · Stock non-root Android 9 · 0 MiB swap</div>
+          <div class="chart-sub">Tokens/sec · Stock non-root Android 9 · 3.59 GiB RAM</div>
         </div>
         <div class="bar-row">
           <div class="bar-lbl">v1.0 UD-IQ1_S Baseline (k=8, c=0)</div>
