@@ -4,7 +4,7 @@
 
 # Qwen4-35B-A3B on a 2017 Galaxy S8
 
-This repository runs Alibaba's **Qwen4-35B-A3B** (35B Mixture-of-Experts plus its 20B per-layer n-gram engram table — **56,376,690,560 stored parameters**, **21.04 GB / 19.59 GiB** on disk) offline on a stock, non-root **2017 Samsung Galaxy S8** (`SM-G950F`, Exynos 8895, Mali-G71 MP20, 3.59 GiB usable RAM, official Android 9).
+This repository runs Alibaba's **Qwen4-35B-A3B** (35B Mixture-of-Experts plus its 20B per-layer n-gram engram table, totaling **56,376,690,560 stored parameters** and **21.04 GB / 19.59 GiB** on disk) offline on a stock, non-root **2017 Samsung Galaxy S8** (`SM-G950F`, Exynos 8895, Mali-G71 MP20, 3.59 GiB usable RAM, official Android 9).
 
 No cloud calls and no root. Recorded live demos complete at **2.11 tok/s** in the native Android app and **2.325 tok/s** in the CLI, while cool headless CLI runs peak at **3.874 tok/s** in 4-expert Turbo mode (**3.441 tok/s** in 6-expert Quality mode, **1.476 tok/s** with full 8-expert routing) with **0.000 MiB process `VmSwap`**.
 
@@ -52,9 +52,9 @@ All figures below were measured on retail `SM-G950F` (`G950FXXUCDZEE`, UFS 2.1, 
 | **`v3.0` Turbo CLI (`k=4, c=800, sub=0.15, 8T, Mali`)** | **`3.874 tok/s`** | `4.3 tok/s` | **`5.88 MiB/tok`** | `80.5%` | `0 MiB` | `3.42` | Pass |
 | **`v3.0` Quality CLI (`k=6, c=800, sub=0.15, 8T, Mali`)** | **`3.441 tok/s`** | `3.4 tok/s` | `8.71 MiB/tok` | `74.5%` | `0 MiB` | **`2.62`** | Pass |
 | `v3.0` Safe-RAM CLI (`k=6 / k=4, c=600, sub=0.15, 8T`) | `3.172 / 3.553 tok/s` | `3.4 / 4.2 tok/s` | `14.6 / 9.05 MiB/tok` | `74.4%` | `0 MiB` | `2.62 / 3.42` | Pass |
-| `v3.0` Live Android App (`t=4 M2, c=350, k=4/6, Mali`) | `2.11–3.0 tok/s` | `3.8 tok/s` | `6.8–16 MiB/tok` | `72–88%` | `—` | `2.62` | Pass |
+| `v3.0` Live Android App (`t=4 M2, c=350, k=4/6, Mali`) | `2.11–3.0 tok/s` | `3.8 tok/s` | `6.8–16 MiB/tok` | `72–88%` | `n/a` | `2.62` | Pass |
 | `v3.0` Full Routing on `S8-Turbo` (`k=8, c=800, sub=0, Mali`) | `1.476 tok/s` | `2.9 tok/s` | `77.74 MiB/tok` | `56.8%` | `0 MiB` | **`2.24`** | Pass |
-| `v2.0` `S8-Turbo` + LTO (`k=6, c=0, 4T, anon`) | `1.339 tok/s` | `3.7 tok/s` | `168.2 MiB/tok` | `0%` | `0 MiB` | — | Pass |
+| `v2.0` `S8-Turbo` + LTO (`k=6, c=0, 4T, anon`) | `1.339 tok/s` | `3.7 tok/s` | `168.2 MiB/tok` | `0%` | `0 MiB` | `n/a` | Pass |
 | `v1.0` `UD-IQ1_S` Baseline (`k=8, c=0, 4T, mmap`) | `1.052 tok/s` | `2.1 tok/s` | `224.0 MiB/tok` | `0%` | `0 MiB` | `2.24` | Pass |
 
 Controlled verbatim raw CLI logs (temperature, `/proc/meminfo` before & after, `k=4`/`k=6`/`k=8`, and Mali ON vs OFF ablation) are committed in [benchmarks/s8-v3-raw-logs.txt](benchmarks/s8-v3-raw-logs.txt).
