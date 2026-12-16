@@ -20,8 +20,8 @@ Both clips were recorded directly on the Galaxy S8 at 1.0x real time with zero s
 
 | Native Android App (Airplane Mode) | CLI Benchmark (`adb shell`) |
 | :---: | :---: |
-| <a href="assets/demo-s8-app.mp4"><img src="assets/demo-s8-app-xray.png" width="260" alt="Galaxy S8 live telemetry X-Ray panel"></a> <a href="assets/demo-s8-app.mp4"><img src="assets/demo-s8-app-final.png" width="260" alt="Galaxy S8 solving the $1.10 bat and ball puzzle offline"></a> | <a href="assets/demo-s8-cli.mp4">Watch 32s CLI capture (`assets/demo-s8-cli.mp4`)</a> |
-| **[Watch the 88s uncut app recording (`assets/demo-s8-app.mp4`)](assets/demo-s8-app.mp4)** — Airplane Mode, live hardware X-Ray panel, and the `$1.10` bat-and-ball algebra check (`$0.05`). | **[Watch the 32s real-time CLI clip (`assets/demo-s8-cli.mp4`)](assets/demo-s8-cli.mp4)** — `83.9%` expert cache hit, `6.76 MiB/tok` flash read, `0 MiB` swap, `1.14 GiB` RAM still free. |
+| <a href="assets/demo-s8-app.mp4"><img src="assets/demo-s8-app-xray.png" width="260" alt="Galaxy S8 live telemetry drawer"></a> <a href="assets/demo-s8-app.mp4"><img src="assets/demo-s8-app-final.png" width="260" alt="Galaxy S8 solving the $1.10 bat and ball puzzle offline"></a> | <a href="assets/demo-s8-cli.mp4">Watch 39s CLI capture (`assets/demo-s8-cli.mp4`)</a> |
+| **[Watch the 58s uncut app recording (`assets/demo-s8-app.mp4`)](assets/demo-s8-app.mp4)** — Airplane Mode, `2.11 tok/s` average (`2.20 tok/s` live), hardware telemetry drawer, and the `$1.10` bat-and-ball algebra check (`$0.05`). | **[Watch the 39s real-time CLI clip (`assets/demo-s8-cli.mp4`)](assets/demo-s8-cli.mp4)** — `83.9%` expert cache hit, `6.76 MiB/tok` flash read, `0 MiB` swap, `1.14 GiB` RAM still free. |
 
 ---
 
