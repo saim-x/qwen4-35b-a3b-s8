@@ -74,7 +74,7 @@
   };
 
   function setStatus(kind, label) {
-    els.statusPill.className = "status-pill status-" + kind;
+    els.statusPill.className = "status-indicator status-" + kind;
     els.statusText.textContent = label;
   }
 
@@ -217,7 +217,7 @@
     if (info.host && typeof info.host === "object") {
       const cores = info.host.cpu_threads || 8;
       state.cpuThreads = cores;
-      els.xHwMeta.textContent = "SM-G950F · Exynos 8895 (" + cores + "T) · Mali-G71";
+      els.xHwMeta.textContent = "SM-G950F · " + cores + "T M2 · 350 MiB cache · Mali-G71";
       if (els.mRam.textContent.startsWith("—") && typeof info.host.ram_total_mib === "number" && typeof info.host.ram_available_mib === "number") {
         const usedMib = Math.max(0, info.host.ram_total_mib - info.host.ram_available_mib);
         updateRamDisplay(usedMib);
@@ -382,21 +382,14 @@
 
   function stampAssistantFooter(handle, sum) {
     if (!handle || !handle.footEl) return;
-    handle.footEl.textContent = "";
     const parts = [];
     if (sum.tokens) parts.push(sum.tokens + " tok");
     if (sum.tok_s > 0) parts.push(sum.tok_s.toFixed(2) + " tok/s");
     if (sum.read_mib > 0) parts.push(fmtGiB(sum.read_mib) + " UFS");
-    if (sum.prefill_tps > 0) parts.push("prefill " + sum.prefill_tps.toFixed(1) + " tok/s");
-    if (sum.flash_wait_s_tok >= 0) parts.push((sum.flash_wait_s_tok * 1000).toFixed(0) + "ms I/O stall");
+    if (sum.prefill_tps > 0) parts.push(sum.prefill_tps.toFixed(1) + " t/s prefill");
+    if (sum.flash_wait_s_tok >= 0) parts.push((sum.flash_wait_s_tok * 1000).toFixed(0) + " ms I/O");
     if (sum.cancelled) parts.push("stopped");
-
-    for (const text of parts) {
-      const pill = document.createElement("span");
-      pill.className = "msg-foot-pill tabular";
-      pill.textContent = text;
-      handle.footEl.appendChild(pill);
-    }
+    handle.footEl.textContent = parts.join(" · ");
   }
 
   // Safe DOM-based Markdown renderer (zero innerHTML, 100% CSP safe)
