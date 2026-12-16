@@ -51,7 +51,7 @@
     <main class="workspace-well">
       <div class="workspace-canvas">
         <!-- Always-Visible Compact Live Telemetry Strip -->
-        <button class="telemetry-strip" id="telemetry-strip" type="button" aria-expanded="false" aria-controls="xray-panel">
+        <div class="telemetry-strip" id="telemetry-strip" role="button" tabindex="0" aria-expanded="false" aria-controls="xray-panel">
           <div class="metric-cell">
             <span class="metric-label">Decode</span>
             <span class="metric-value tabular" id="m-tps">— tok/s</span>
@@ -73,7 +73,7 @@
               <polyline points="6 9 12 15 18 9"/>
             </svg>
           </span>
-        </button>
+        </div>
 
         <!-- Expandable Live Hardware X-Ray Panel (for live demos!) -->
         <section class="xray-panel" id="xray-panel" hidden>
