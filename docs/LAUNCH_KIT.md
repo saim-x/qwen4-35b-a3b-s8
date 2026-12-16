@@ -11,30 +11,19 @@ Everything here is prepared locally while both repositories remain **private**. 
    - Settings → **Make this model public** (or run `python -c "from huggingface_hub import HfApi; HfApi().update_repo_settings('saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF', private=False)"`).
    - Doing this first ensures every download link in `README.md` and the blog works immediately.
 
-2. **Flip GitHub repo to Public & Set Discovery Metadata**
+2. **Flip GitHub repo to Public & Upload Social Preview**
    - Repo: `https://github.com/saim-x/qwen4-35b-a3b-s8`
+   - Description, homepage URL (`https://saim-x.github.io/qwen4-35b-a3b-s8/blog/`), all 12 discovery topics, and **GitHub Pages (`master` / root)** are already configured.
    - Settings → General → **Change repository visibility → Make public**.
-   - Upload `assets/og-card.png` (`1200×630`) under **Settings → General → Social preview** so GitHub links render the custom dark Obsidian preview card on X, Discord, Slack, and LinkedIn.
-   - Apply the short description, website URL, and topics via `gh`:
+   - Upload `assets/og-card.png` (`1200×630`) under **Settings → General → Social preview** so GitHub repo links render the dark graphite card on X, Discord, Slack, and LinkedIn.
 
-```powershell
-gh repo edit saim-x/qwen4-35b-a3b-s8 `
-  --description "Running Alibaba's 56.4B Qwen4-35B-A3B MoE offline on a stock 2017 Galaxy S8 (4 GB RAM, no root) at up to 3.87 tok/s with 0 MiB swap." `
-  --homepage "https://saim-x.github.io/qwen4-35b-a3b-s8/blog/" `
-  --add-topic "qwen4,mixture-of-experts,edge-ai,android,llama-cpp,opencl,mali-gpu,exynos,local-llm,galaxy-s8,gguf,on-device-ai"
-```
-
-3. **Publish the Blog & Submit to Google Search**
-   - **Option A — GitHub Pages (zero extra accounts, matches current canonical/sitemap URLs):**
-     - GitHub repo → **Settings → Pages → Source: Deploy from a branch → `master` / `/ (root)` → Save**.
-     - Blog goes live at `https://saim-x.github.io/qwen4-35b-a3b-s8/blog/` within ~60 seconds.
-   - **Option B — Vercel (faster CDN, clean custom domain option):**
-     - Run `vercel --prod` from the repository root (`vercel.json` automatically redirects `/` to `/blog/` and wires `/robots.txt` and `/sitemap.xml`).
-     - If you attach a custom domain, update `canonical` in `blog/index.html`, `blog/robots.txt`, and `blog/sitemap.xml` to match your domain.
+3. **Verify Live Blog & Submit to Google Search Console**
+   - **GitHub Pages (already enabled):** live at `https://saim-x.github.io/qwen4-35b-a3b-s8/blog/` (with root `/` redirect, `robots.txt`, and `sitemap.xml`).
+   - **Optional Vercel mirror:** run `vercel --prod` from the repository root (`vercel.json` is already configured).
    - **Google Indexing (30 seconds):**
-     - Open [Google Search Console](https://search.google.com/search-console), add your blog URL prefix, paste `sitemap.xml`, and click **URL Inspection → Request Indexing** on `/blog/`.
-   - **Optional cross-posts for extra search footprint:**
-     - Paste `blog/post.md` into Dev.to, Hashnode, or Substack with the canonical URL pointing back to your hosted `/blog/` page so Google attributes search rank to your site.
+     - Open [Google Search Console](https://search.google.com/search-console), add URL prefix `https://saim-x.github.io/qwen4-35b-a3b-s8/`, submit `sitemap.xml`, and click **URL Inspection → Request Indexing** on `/blog/`.
+   - **Optional cross-posts for search footprint:**
+     - Paste `blog/post.md` into Dev.to, Hashnode, or Substack with the canonical URL set to `https://saim-x.github.io/qwen4-35b-a3b-s8/blog/`.
 
 4. **Publish Social Posts (Stagger over 1–2 hours)**
    - Post the **X/Twitter thread** first (native video upload gets the highest reach).
@@ -46,7 +35,7 @@ gh repo edit saim-x/qwen4-35b-a3b-s8 `
 ## 2. X / Twitter Launch Thread
 
 > **Media files ready on disk:**
-> - Tweet 1 video: `assets/demo-s8-app.mp4` (or full 1080×2220 master at `E:\qwen4-s8\demo_s8_final_complete_raw.mp4`)
+> - Tweet 1 video: `assets/demo-s8-app.mp4` (or full 1080×2220 master at `E:\qwen4-s8\demo_s8_v2_raw.mp4`)
 > - Tweet 2 image: `assets/architecture.png`
 > - Tweet 4 video: `assets/demo-s8-cli.mp4`
 > - Tweet 5 link card: your hosted blog URL (uses `assets/og-card.png` automatically)
@@ -116,7 +105,7 @@ Final measured results on stock Android 9 (Airplane Mode):
 - Turbo CLI (`k=4, c=800`): 3.874 tok/s (`--ppl-step 3.42`, passes bat-and-ball `$0.05`)
 - Quality CLI (`k=6, c=800`): 3.441 tok/s (`--ppl-step 2.62`, passes bat-and-ball `$0.05`)
 - Lossless Exact (`k=8, sub=0`): 1.476 tok/s (`--ppl-step 2.24`)
-- Live 16.5 KB Android APK with hardware telemetry overlay: 1.59–3.0 tok/s, 0 MiB swap.
+- Live 16.5 KB Android APK with hardware telemetry overlay: 2.11–3.0 tok/s, 0 MiB swap.
 
 The write-up also covers what failed — including a full-graph Mali OpenCL + DFlash Q4_0 speculative decoding branch that reached 61–73% draft acceptance but lost on 4 GB RAM due to unswappable ION buffers and 12% GPU expert cache hit rates.
 
@@ -141,7 +130,7 @@ Tested on a spare, unrooted retail Galaxy S8 (`SM-G950F`, Exynos 8895, Mali-G71 
 |---|---:|---:|---:|---:|---:|---|
 | **v3.0 Turbo CLI** (`k=4, c=800, sub=0.15, Mali`) | **3.874 tok/s** | 4.3 tok/s | **5.88 MiB** | 80.5% | 3.42 | Pass |
 | **v3.0 Quality CLI** (`k=6, c=800, sub=0.15, Mali`) | **3.441 tok/s** | 3.4 tok/s | 8.71 MiB | 74.5% | **2.62** | Pass |
-| **v3.0 Live Android APK** (`t=4 M2, c=350, Mali`) | **1.59–3.0 tok/s** | 3.0 tok/s | 6.8–16 MiB | 72–88% | 2.62 | Pass |
+| **v3.0 Live Android APK** (`t=4 M2, c=350, Mali`) | **2.11–3.0 tok/s** | 3.8 tok/s | 6.8–16 MiB | 72–88% | 2.62 | Pass |
 | **v3.0 Lossless Exact** (`k=8, c=800, sub=0, Mali`) | 1.476 tok/s | 2.9 tok/s | 77.74 MiB | 56.8% | **2.24** | Pass |
 | **v1.0 Baseline** (`UD-IQ1_S, k=8, c=0`) | 1.052 tok/s | 2.1 tok/s | 224.0 MiB | 0% | 2.24 | Pass |
 
