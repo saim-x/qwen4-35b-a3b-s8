@@ -598,9 +598,9 @@
         Across several days of silicon profiling, custom ARMv8.0-A NEON and Mali OpenCL kernel work, and honest dead ends on a spare unrooted phone, we moved decode from <code>1.052 tok/s</code> (<code>v1.0</code>, <code>k=8</code>) to <code>1.476 tok/s</code> at full 8-expert routing (<code>1.40×</code>), <code>3.441 tok/s</code> in 6-expert Quality mode, and <strong><code>3.874 tok/s</code></strong> in 4-expert Turbo mode (<code>3.68×</code>), cut expert stream I/O <code>19.3×</code> at <code>k=6</code> (<code>28.6×</code> at <code>k=4</code>), and built a <code>16.5 KiB</code> native Android WebView shell with live hardware telemetry.
       </p>
 
-      <h2 id="demos">1. Screen recordings (4× quick view + 1.0× originals)</h2>
+      <h2 id="demos">1. Recordings</h2>
       <p>
-        Both embedded clips play automatically at <strong>4× speed</strong> (badged in the top bar) so you can watch the full run in 12–16 seconds, with the 1.0× real-time files linked right below. On the left is the native <code>Qwen4 S8</code> app solving the <code>$1.10</code> bat-and-ball algebra check (<code>$0.05</code>) at <code>2.11 tok/s</code> in Airplane Mode while opening the hardware telemetry drawer mid-stream; on the right is a headless <code>adb shell</code> CLI excerpt (post-model-load startup through decode summary) showing <code>2.325 tok/s</code>, <code>83.9%</code> overall cache hit, <code>6.76 MiB/tok</code> expert read, and <code>0.000 MiB</code> process <code>VmSwap</code>.
+        Captured directly off the retail Galaxy S8 in Airplane Mode (shown at 4× speed; 1× originals linked below). On the left is the native <code>Qwen4 S8</code> app solving the <code>$1.10</code> bat-and-ball problem (<code>$0.05</code>) at <code>2.11 tok/s</code> with the live telemetry drawer open; on the right is a headless <code>adb shell</code> CLI excerpt showing <code>2.325 tok/s</code>, <code>83.9%</code> cache hit, <code>6.76 MiB/tok</code> expert read, and <code>0.000 MiB</code> process <code>VmSwap</code>.
       </p>
 
       <div class="demo-grid">
@@ -609,7 +609,7 @@
             <source src="../assets/demo-s8-app-4x.mp4" type="video/mp4">
           </video>
           <div class="media-meta">
-            <strong>Native Android app (16s at 4× speed)</strong> · <a href="../assets/demo-s8-app.mp4">58s uncut 1.0× original</a> — Airplane Mode, <code>2.11 tok/s</code> avg, live sparkline, Exynos clocks, and <code>$0.05</code> algebra output
+            <strong>Native Android app</strong> · <a href="../assets/demo-s8-app.mp4">1× uncut (58s)</a> — Airplane Mode, <code>2.11 tok/s</code>, live sparkline, Exynos clocks, and <code>$0.05</code> output
           </div>
         </div>
 
@@ -619,7 +619,7 @@
               <source src="../assets/demo-s8-cli-4x.mp4" type="video/mp4">
             </video>
             <div class="media-meta">
-              <strong>Headless CLI excerpt (12s at 4× speed)</strong> · <a href="../assets/demo-s8-cli.mp4">39s 1.0× real-time excerpt</a> — <code>BMOE_MALI=1</code>, <code>2.325 tok/s</code>, <code>83.9%</code> overall cache hit, <code>6.76 MiB/tok</code> expert read, <code>0.000 MiB</code> proc <code>VmSwap</code>
+              <strong>Headless CLI excerpt</strong> · <a href="../assets/demo-s8-cli.mp4">1× real-time (39s)</a> — <code>BMOE_MALI=1</code>, <code>2.325 tok/s</code>, <code>83.9%</code> cache hit, <code>6.76 MiB/tok</code> read
             </div>
           </div>
 
