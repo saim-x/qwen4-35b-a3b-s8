@@ -134,9 +134,9 @@ Half the useful engineering knowledge came from experiments that failed on real 
 
 ---
 
-## 7. Watch It Run Offline
+## 7. Recordings
 
-Here are two frames from our 58-second uncut recording on the Galaxy S8 in Airplane Mode ([4× quick view `assets/demo-s8-app-4x.mp4`](../assets/demo-s8-app-4x.mp4) · [1.0× original `assets/demo-s8-app.mp4`](../assets/demo-s8-app.mp4)) — first showing the live telemetry drawer mid-generation (`2.20 tok/s`, `91% compute / 9% I/O wait`, `29.1°C`), and then the finished `$0.05` algebra answer (`72 tok · 2.11 tok/s · 3.8 t/s prefill`):
+Two frames from the Galaxy S8 Airplane Mode capture ([app demo (4×)](../assets/demo-s8-app-4x.mp4) · [1× uncut](../assets/demo-s8-app.mp4)) — live telemetry mid-generation (`2.20 tok/s`, `91% compute`, `29.1°C`) and the finished `$0.05` answer (`72 tok · 2.11 tok/s · 3.8 t/s prefill`):
 
 <p align="center">
   <img src="../assets/demo-s8-app-xray.png" width="320" alt="Live Hardware Telemetry on Galaxy S8">
@@ -144,7 +144,7 @@ Here are two frames from our 58-second uncut recording on the Galaxy S8 in Airpl
   <img src="../assets/demo-s8-app-final.png" width="320" alt="Completed $0.05 algebra answer in Airplane Mode">
 </p>
 
-You can also watch the headless `adb shell` CLI excerpt ([4× quick view `assets/demo-s8-cli-4x.mp4`](../assets/demo-s8-cli-4x.mp4) · [39s 1.0× real-time excerpt `assets/demo-s8-cli.mp4`](../assets/demo-s8-cli.mp4)), covering post-model-load startup through decode summary (`2.325 tok/s`, `83.9%` overall cache hit, `6.76 MiB/tok` expert read, `0.000 MiB` process `VmSwap`, and `1.14 GiB` RAM free).
+Headless `adb shell` CLI run ([CLI run (4×)](../assets/demo-s8-cli-4x.mp4) · [1× excerpt](../assets/demo-s8-cli.mp4)): `2.325 tok/s`, `83.9%` cache hit, `6.76 MiB/tok` expert read, `0.000 MiB` process `VmSwap`, and `1.14 GiB` RAM free.
 
 ---
 
