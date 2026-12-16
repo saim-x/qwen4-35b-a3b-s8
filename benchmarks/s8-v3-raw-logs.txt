@@ -1,0 +1,1159 @@
+# Galaxy S8 (SM-G950F) Verbatim Raw CLI Benchmark Runs
+DEVICE: SM-G950F (dreamlte) Android 9 Build PPR1.180610.011.G950FXXUCDZEE
+KERNEL: Linux localhost 4.4.111-21427293 #1 SMP PREEMPT Sat May 23 04:39:52 KST 2026 aarch64
+SHARD1_BYTES: 9516687456
+SHARD2_BYTES: 11520258240
+
+======================================================================
+CASE: v3_turbo_k4_sub015_mali1
+DATE_UTC: 2026-12-16T08:28:50Z
+BATT_TEMP_TENTHS_C_BEFORE: 287
+MEMINFO_BEFORE:
+MemTotal:        3768036 kB
+MemAvailable:    2382516 kB
+SwapTotal:       2097148 kB
+SwapFree:        1723592 kB
+CMD: BMOE_MALI=1 ./bmoe-cli -m /data/local/tmp/models/S8-Turbo/Qwen4-35B-A3B-S8-Turbo-00001-of-00002.gguf -p '...' -n 64 -c 512 --ctx-checkpoints 0 -t 8 --moe-stream --overlap --cache-mb 800 --force-cache --io-threads 2 --dense-weights anon --row-stream --row-stream-mb 16 --n-expert-used 4 --expert-substitute 0.15 --temp 0
+---OUTPUT---
+A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost? Show the algebra briefly.llama_model_loader: additional 1 GGUFs metadata loaded.
+llama_model_loader: loaded meta data with 70 key-value pairs and 912 tensors from /data/local/tmp/models/S8-Turbo/Qwen4-35B-A3B-S8-Turbo-00001-of-00002.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen4exp
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 20
+llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+llama_model_loader: - kv   5:                               general.name str              = Qwen4-35B-A3B
+llama_model_loader: - kv   6:                         general.size_label str              = 256x23B
+llama_model_loader: - kv   7:                            general.license str              = apache-2.0
+llama_model_loader: - kv   8:                       general.quantized_by str              = Unsloth
+llama_model_loader: - kv   9:                           general.repo_url str              = https://huggingface.co/unsloth
+llama_model_loader: - kv  10:                               general.tags arr[str,1]       = ["unsloth"]
+llama_model_loader: - kv  11:                       qwen4exp.block_count u32              = 41
+llama_model_loader: - kv  12:                    qwen4exp.context_length u32              = 1048576
+llama_model_loader: - kv  13:                  qwen4exp.embedding_length u32              = 2048
+llama_model_loader: - kv  14:              qwen4exp.attention.head_count u32              = 16
+llama_model_loader: - kv  15:           qwen4exp.attention.head_count_kv u32              = 2
+llama_model_loader: - kv  16:           qwen4exp.rope.dimension_sections arr[i32,4]       = [11, 11, 10, 0]
+llama_model_loader: - kv  17:                    qwen4exp.rope.freq_base f32              = 10000000.000000
+llama_model_loader: - kv  18:  qwen4exp.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  19:                      qwen4exp.expert_count u32              = 256
+llama_model_loader: - kv  20:                 qwen4exp.expert_used_count u32              = 8
+llama_model_loader: - kv  21:              qwen4exp.attention.key_length u32              = 256
+llama_model_loader: - kv  22:            qwen4exp.attention.value_length u32              = 256
+llama_model_loader: - kv  23:        qwen4exp.expert_feed_forward_length u32              = 512
+llama_model_loader: - kv  24: qwen4exp.expert_shared_feed_forward_length u32              = 512
+llama_model_loader: - kv  25:              qwen4exp.nextn_predict_layers u32              = 1
+llama_model_loader: - kv  26:                   qwen4exp.ssm.conv_kernel u32              = 4
+llama_model_loader: - kv  27:                    qwen4exp.ssm.state_size u32              = 128
+llama_model_loader: - kv  28:                   qwen4exp.ssm.group_count u32              = 16
+llama_model_loader: - kv  29:                qwen4exp.ssm.time_step_rank u32              = 32
+llama_model_loader: - kv  30:                    qwen4exp.ssm.inner_size u32              = 4096
+llama_model_loader: - kv  31:        qwen4exp.attention.recurrent_layers arr[bool,41]     = [true, true, true, false, true, true,...
+llama_model_loader: - kv  32:           qwen4exp.full_attention_interval u32              = 4
+llama_model_loader: - kv  33:              qwen4exp.rope.dimension_count u32              = 64
+llama_model_loader: - kv  34:            qwen4exp.hyper_connection.count u32              = 4
+llama_model_loader: - kv  35:         qwen4exp.hyper_connection.low_rank u32              = 256
+llama_model_loader: - kv  36:      qwen4exp.attention.indexer.head_count u32              = 4
+llama_model_loader: - kv  37:      qwen4exp.attention.indexer.key_length u32              = 128
+llama_model_loader: - kv  38:           qwen4exp.attention.indexer.top_k u32              = 2048
+llama_model_loader: - kv  39:         qwen4exp.attention.compress_ratios arr[i32,41]      = [0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, ...
+llama_model_loader: - kv  40:                        qwen4exp.ple.layers arr[i32,1]       = [1]
+llama_model_loader: - kv  41:                    qwen4exp.ple.ngram_size u32              = 3
+llama_model_loader: - kv  42:               qwen4exp.ple.heads_per_ngram u32              = 8
+llama_model_loader: - kv  43:                   qwen4exp.ple.conv_kernel u32              = 4
+llama_model_loader: - kv  44:                  qwen4exp.ple.eos_token_id u32              = 248044
+llama_model_loader: - kv  45:                qwen4exp.ple.image_token_id u32              = 248056
+llama_model_loader: - kv  46:  qwen4exp.embedding_length_per_layer_input u32              = 128
+llama_model_loader: - kv  47:             qwen4exp.ple.layer_multipliers arr[u64,3]       = [23703573157769, 20109073645365, 8052...
+llama_model_loader: - kv  48:                  qwen4exp.ple.head_offsets arr[u64,16]      = [0, 10000019, 20000098, 30000201, 400...
+llama_model_loader: - kv  49:              qwen4exp.ple.head_vocab_sizes arr[u64,16]      = [10000019, 10000079, 10000103, 100001...
+llama_model_loader: - kv  50:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  51:                         tokenizer.ggml.pre str              = qwen4
+llama_model_loader: - kv  52:                      tokenizer.ggml.tokens arr[str,248320]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  53:                  tokenizer.ggml.token_type arr[i32,248320]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  54:                      tokenizer.ggml.merges arr[str,247587]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  55:                tokenizer.ggml.eos_token_id u32              = 248046
+llama_model_loader: - kv  56:            tokenizer.ggml.padding_token_id u32              = 248044
+llama_model_loader: - kv  57:               tokenizer.ggml.add_bos_token bool             = false
+llama_model_loader: - kv  58:               tokenizer.ggml.add_eos_token bool             = false
+llama_model_loader: - kv  59:                    tokenizer.chat_template str              = {#- Qwen4 Jinja chat template for com...
+llama_model_loader: - kv  60:                tokenizer.ggml.clean_spaces bool             = false
+llama_model_loader: - kv  61:               general.quantization_version u32              = 2
+llama_model_loader: - kv  62:                          general.file_type u32              = 24
+llama_model_loader: - kv  63:                      quantize.imatrix.file str              = Qwen4-35B-A3B-GGUF/imatrix_unsloth.gguf
+llama_model_loader: - kv  64:                   quantize.imatrix.dataset str              = unsloth_calibration_Qwen4-35B-A3B.txt
+llama_model_loader: - kv  65:             quantize.imatrix.entries_count u32              = 632
+llama_model_loader: - kv  66:              quantize.imatrix.chunks_count u32              = 93
+llama_model_loader: - kv  67:                                   split.no u16              = 0
+llama_model_loader: - kv  68:                        split.tensors.count i32              = 912
+llama_model_loader: - kv  69:                                split.count u16              = 2
+llama_model_loader: - type  f32:  294 tensors
+llama_model_loader: - type  f16:    1 tensors
+llama_model_loader: - type q4_0:  424 tensors
+llama_model_loader: - type q8_0:   65 tensors
+llama_model_loader: - type q4_K:    6 tensors
+llama_model_loader: - type iq2_xxs:   48 tensors
+llama_model_loader: - type iq2_xs:    8 tensors
+llama_model_loader: - type iq1_s:   48 tensors
+llama_model_loader: - type iq4_nl:    2 tensors
+llama_model_loader: - type iq1_m:   16 tensors
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = IQ1_S - 1.5625 bpw
+print_info: file size   = 19.58 GiB (2.98 BPW) 
+validate_override: Using metadata override (  int) 'qwen4exp.expert_used_count' = 4
+load: 0 unused tokens
+load: printing all EOG tokens:
+load:   - 248044 ('<|endoftext|>')
+load:   - 248046 ('<|im_end|>')
+load:   - 248063 ('<|fim_pad|>')
+load:   - 248064 ('<|repo_name|>')
+load:   - 248065 ('<|file_sep|>')
+load: special tokens cache size = 33
+load: token to piece cache size = 1.7581 MB
+print_info: arch                  = qwen4exp
+print_info: vocab_only            = 0
+print_info: no_alloc              = 0
+print_info: n_ctx_train           = 1048576
+print_info: n_embd_inp            = 2048
+print_info: n_embd                = 2048
+print_info: n_embd_out            = 8192
+print_info: n_layer               = 40
+print_info: n_layer_all           = 41
+print_info: n_head                = 16
+print_info: n_head_kv             = 2
+print_info: n_rot                 = 64
+print_info: n_swa                 = 0
+print_info: is_swa_any            = 0
+print_info: non_causal_type       = 0
+print_info: n_embd_head_k         = 256
+print_info: n_embd_head_v         = 256
+print_info: n_gqa                 = 8
+print_info: n_embd_k_gqa          = 512
+print_info: n_embd_v_gqa          = 512
+print_info: f_norm_eps            = 0.0e+00
+print_info: f_norm_rms_eps        = 1.0e-06
+print_info: f_clamp_kqv           = 0.0e+00
+print_info: f_max_alibi_bias      = 0.0e+00
+print_info: f_logit_scale         = 0.0e+00
+print_info: f_attn_scale          = 0.0e+00
+print_info: f_attn_value_scale    = 0.0000
+print_info: n_ff                  = 0
+print_info: n_expert              = 256
+print_info: n_expert_used         = 4
+print_info: n_expert_groups       = 0
+print_info: n_group_used          = 0
+print_info: causal attn           = 1
+print_info: pooling type          = -1
+print_info: rope type             = 40
+print_info: rope scaling          = linear
+print_info: freq_base_train       = 10000000.0
+print_info: freq_scale_train      = 1
+print_info: n_ctx_orig_yarn       = 1048576
+print_info: rope_yarn_log_mul     = 0.0000
+print_info: rope_finetuned        = unknown
+print_info: mrope sections        = [11, 11, 10, 0]
+print_info: model type            = 35B.A3B
+print_info: model params          = 56.38 B
+print_info: general.name          = Qwen4-35B-A3B
+print_info: vocab type            = BPE
+print_info: n_vocab               = 248320
+print_info: n_merges              = 247587
+print_info: BOS token             = 11 ','
+print_info: EOS token             = 248046 '<|im_end|>'
+print_info: EOT token             = 248044 '<|endoftext|>'
+print_info: PAD token             = 248044 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: FIM PRE token         = 248060 '<|fim_prefix|>'
+print_info: FIM SUF token         = 248062 '<|fim_suffix|>'
+print_info: FIM MID token         = 248061 '<|fim_middle|>'
+print_info: FIM PAD token         = 248063 '<|fim_pad|>'
+print_info: FIM REP token         = 248064 '<|repo_name|>'
+print_info: FIM SEP token         = 248065 '<|file_sep|>'
+print_info: EOG token             = 248044 '<|endoftext|>'
+print_info: EOG token             = 248046 '<|im_end|>'
+print_info: EOG token             = 248063 '<|fim_pad|>'
+print_info: EOG token             = 248064 '<|repo_name|>'
+print_info: EOG token             = 248065 '<|file_sep|>'
+print_info: max token length      = 256
+load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.hc_attn_up.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1198080 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_up.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1198080 bytes) -- ignoring
+model has unused tensor blk.40.attn_q.weight (size = 9437184 bytes) -- ignoring
+model has unused tensor blk.40.attn_k.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.attn_v.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.attn_output.weight (size = 4718592 bytes) -- ignoring
+model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.40.indexer.q_proj.weight (size = 1114112 bytes) -- ignoring
+model has unused tensor blk.40.indexer.k_proj.weight (size = 278528 bytes) -- ignoring
+model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_inp.weight (size = 557056 bytes) -- ignoring
+model has unused tensor blk.40.ffn_down_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_up_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.ffn_up_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.ffn_down_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.nextn.eh_proj.weight (size = 4718592 bytes) -- ignoring
+model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1179648 bytes) -- ignoring
+init_mappings: prefetch size (19.59 GiB) is larger than host memory (3.59 GiB), not prefetching
+load_tensors:   CPU_Mapped model buffer size =  8058.10 MiB
+load_tensors:   CPU_Mapped model buffer size =   545.62 MiB
+load_tensors:   CPU_Mapped model buffer size = 10986.57 MiB
+bmoe: model load: weights 0% copied (2.0 s, 2.0 s since the last line)
+bmoe: model load: weights 100% copied (2.0 s, 0.0 s since the last line)
+bmoe: memory: phase=model-loaded process_footprint_mib=-1.000 process_headroom_mib=-1.000 rss_mib=88.305 compressed_or_swap_mib=0.000 system_available_mib=2260.105
+llama_init_from_model: enabling flash_attn since it is required for quantized V cache
+llama_context: constructing llama_context
+llama_context: n_seq_max             = 1
+llama_context: n_ctx                 = 512
+llama_context: n_ctx_seq             = 512
+llama_context: n_batch               = 512
+llama_context: n_ubatch              = 512
+llama_context: causal_attn           = 1
+llama_context: flash_attn            = enabled
+llama_context: kv_unified            = false
+llama_context: freq_base             = 10000000.0
+llama_context: freq_scale            = 1
+llama_context: n_rs_seq              = 0
+llama_context: rs_replay             = false
+llama_context: n_outputs_max         = 128
+llama_context: n_outputs_max_per_seq = 1
+llama_context: n_ctx_seq (512) < n_ctx_train (1048576) -- the full capacity of the model will not be utilized
+llama_context:        CPU  output buffer size =     0.95 MiB
+llama_kv_cache:        CPU KV buffer size =     5.31 MiB
+llama_kv_cache: size =    5.31 MiB (   512 cells,  10 layers,  1/1 seqs), K (q8_0):    2.66 MiB, V (q8_0):    2.66 MiB
+llama_kv_cache: n_rot_k = 256, n_embd_head_k_all = 256
+llama_kv_cache: n_rot_v = 64, n_embd_head_k_all = 256
+init_rotation:        CPU rotation buffer size =     2.66 MiB
+llama_memory_recurrent:        CPU RS buffer size =    63.09 MiB
+llama_memory_recurrent: size =   63.09 MiB (     1 cells,  40 layers,  1 seqs  0 rs_seq), R (f32):    2.81 MiB, S (f32):   60.00 MiB, P (f32):    0.28 MiB
+operator(): creating indexer KV cache, size = 512 cells
+llama_kv_cache:        CPU KV buffer size =     1.33 MiB
+llama_kv_cache: size =    1.33 MiB (   512 cells,  10 layers,  1/1 seqs), K (q8_0):    1.33 MiB, V (q8_0):    0.00 MiB
+llama_kv_cache: n_rot_k = 256, n_embd_head_k_all = 256
+llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 0
+init_rotation:        CPU rotation buffer size =     2.50 MiB
+sched_reserve: reserving ...
+resolve_fused_ops: Flash Attention over K/V rows enabled
+resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+resolve_fused_ops: fused DeepSeek V4 HC post enabled
+resolve_fused_ops: resolving fused top-k mask support:
+resolve_fused_ops: fused top-k mask enabled
+resolve_fused_ops: direct depthwise conv enabled
+sched_reserve:        CPU compute buffer size =   148.09 MiB
+sched_reserve: graph: nodes = 5209, splits = 1, input objects = 6, input tensors = 18
+sched_reserve: reserve took 155.26 ms, sched copies = 1
+bmoe: expert cache evicts by decayed frequency (half-life 8 tokens)
+bmoe: dense-weights=anon — 10986 MiB in 1 tensor(s) exceeds the 2233 MiB available: left mmap'd with random-access advice, outside the warm sweep and the residency sensor
+bmoe: row-stream — 272 MiB in 1 row-gathered table(s) served from flash, 16 MiB window
+bmoe: dense-weights=anon — 272 MiB of row-gathered table(s) left out of the resident set
+bmoe: dense-mali — 272 MiB in 1 dense Q4_0 tensor(s) offloaded to Mali-G71 OpenCL (arm_dot_acc)
+bmoe: dense-repack — 995 MiB in 474 dense tensors repacked to ARMv8.0 4x8 NEON
+bmoe: dense-weights=anon — 1002 MiB in 759 anon buffers
+bmoe: dense-weights=anon — dropped 1272 MiB of now-unused mmap pages
+bmoe: expert pages: 7055 MiB of the model's mapping handed back
+bmoe: expert streaming ON  n_expert=256 o_direct=1 io_threads=2 cache=800 MiB shards=2
+bmoe: page cache: the model files' read-ahead handed back (2 file(s))
+bmoe: memory: phase=session-ready process_footprint_mib=-1.000 process_headroom_mib=-1.000 rss_mib=1501.246 compressed_or_swap_mib=0.000 system_available_mib=1113.883
+
+
+To find the cost of the ball, we can set up an algebraic equation based on the information provided.
+
+**Step 1: Define Variables**
+Let $x$ represent the cost of the ball.
+Since the bat costs $1.00 more than the ball, the cost of the bat
+
+generation: 64 tokens, 0.394 s/token (2.541 tok/s)
+compute: 93.6% CPU occupancy (2.9472 cpu-s/token over 8 threads), 14.08 major faults/token
+prefill: 39 tokens, 10.844 s (3.6 tok/s) | model load 14.814 s | TTFT 25.658 s
+mode: expert streaming, cache 800 MiB, dense anon, overlap
+moe-stream: read 357.1 MiB (5.58 MiB/token), decode 0.394 s/token (compute 0.370 + cache mgmt 0.005 + flash I/O 0.036 s/token, 155 MiB/s)
+moe-cache: 81.5% hit, resident 799.4 MiB
+moe-cache: 1037 evictions, 213 re-reads (3.3/token) — bytes the cache had already paid for once
+moe-rows: 273 MiB of row-gathered table(s) off the resident set, 0.7 MiB resident, 206 rows gathered, 45 reads (0.9 MiB)
+moe-overlap: stall 0.019 s/token (flash reads overlapped with FFN compute)
+moe-substitute: 2622/10240 reranked slots went to a resident expert (25.6%), margin 0.15 x score range
+BATT_TEMP_TENTHS_C_AFTER: 290
+MEMINFO_AFTER:
+MemTotal:        3768036 kB
+MemAvailable:    2652436 kB
+SwapTotal:       2097148 kB
+SwapFree:        1659756 kB
+
+======================================================================
+CASE: v3_quality_k6_sub015_mali1
+DATE_UTC: 2026-12-16T08:29:47Z
+BATT_TEMP_TENTHS_C_BEFORE: 291
+MEMINFO_BEFORE:
+MemTotal:        3768036 kB
+MemAvailable:    2650972 kB
+SwapTotal:       2097148 kB
+SwapFree:        1660352 kB
+CMD: BMOE_MALI=1 ./bmoe-cli -m /data/local/tmp/models/S8-Turbo/Qwen4-35B-A3B-S8-Turbo-00001-of-00002.gguf -p '...' -n 64 -c 512 --ctx-checkpoints 0 -t 8 --moe-stream --overlap --cache-mb 800 --force-cache --io-threads 2 --dense-weights anon --row-stream --row-stream-mb 16 --n-expert-used 6 --expert-substitute 0.15 --temp 0
+---OUTPUT---
+A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost? Show the algebra briefly.llama_model_loader: additional 1 GGUFs metadata loaded.
+llama_model_loader: loaded meta data with 70 key-value pairs and 912 tensors from /data/local/tmp/models/S8-Turbo/Qwen4-35B-A3B-S8-Turbo-00001-of-00002.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen4exp
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 20
+llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+llama_model_loader: - kv   5:                               general.name str              = Qwen4-35B-A3B
+llama_model_loader: - kv   6:                         general.size_label str              = 256x23B
+llama_model_loader: - kv   7:                            general.license str              = apache-2.0
+llama_model_loader: - kv   8:                       general.quantized_by str              = Unsloth
+llama_model_loader: - kv   9:                           general.repo_url str              = https://huggingface.co/unsloth
+llama_model_loader: - kv  10:                               general.tags arr[str,1]       = ["unsloth"]
+llama_model_loader: - kv  11:                       qwen4exp.block_count u32              = 41
+llama_model_loader: - kv  12:                    qwen4exp.context_length u32              = 1048576
+llama_model_loader: - kv  13:                  qwen4exp.embedding_length u32              = 2048
+llama_model_loader: - kv  14:              qwen4exp.attention.head_count u32              = 16
+llama_model_loader: - kv  15:           qwen4exp.attention.head_count_kv u32              = 2
+llama_model_loader: - kv  16:           qwen4exp.rope.dimension_sections arr[i32,4]       = [11, 11, 10, 0]
+llama_model_loader: - kv  17:                    qwen4exp.rope.freq_base f32              = 10000000.000000
+llama_model_loader: - kv  18:  qwen4exp.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  19:                      qwen4exp.expert_count u32              = 256
+llama_model_loader: - kv  20:                 qwen4exp.expert_used_count u32              = 8
+llama_model_loader: - kv  21:              qwen4exp.attention.key_length u32              = 256
+llama_model_loader: - kv  22:            qwen4exp.attention.value_length u32              = 256
+llama_model_loader: - kv  23:        qwen4exp.expert_feed_forward_length u32              = 512
+llama_model_loader: - kv  24: qwen4exp.expert_shared_feed_forward_length u32              = 512
+llama_model_loader: - kv  25:              qwen4exp.nextn_predict_layers u32              = 1
+llama_model_loader: - kv  26:                   qwen4exp.ssm.conv_kernel u32              = 4
+llama_model_loader: - kv  27:                    qwen4exp.ssm.state_size u32              = 128
+llama_model_loader: - kv  28:                   qwen4exp.ssm.group_count u32              = 16
+llama_model_loader: - kv  29:                qwen4exp.ssm.time_step_rank u32              = 32
+llama_model_loader: - kv  30:                    qwen4exp.ssm.inner_size u32              = 4096
+llama_model_loader: - kv  31:        qwen4exp.attention.recurrent_layers arr[bool,41]     = [true, true, true, false, true, true,...
+llama_model_loader: - kv  32:           qwen4exp.full_attention_interval u32              = 4
+llama_model_loader: - kv  33:              qwen4exp.rope.dimension_count u32              = 64
+llama_model_loader: - kv  34:            qwen4exp.hyper_connection.count u32              = 4
+llama_model_loader: - kv  35:         qwen4exp.hyper_connection.low_rank u32              = 256
+llama_model_loader: - kv  36:      qwen4exp.attention.indexer.head_count u32              = 4
+llama_model_loader: - kv  37:      qwen4exp.attention.indexer.key_length u32              = 128
+llama_model_loader: - kv  38:           qwen4exp.attention.indexer.top_k u32              = 2048
+llama_model_loader: - kv  39:         qwen4exp.attention.compress_ratios arr[i32,41]      = [0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, ...
+llama_model_loader: - kv  40:                        qwen4exp.ple.layers arr[i32,1]       = [1]
+llama_model_loader: - kv  41:                    qwen4exp.ple.ngram_size u32              = 3
+llama_model_loader: - kv  42:               qwen4exp.ple.heads_per_ngram u32              = 8
+llama_model_loader: - kv  43:                   qwen4exp.ple.conv_kernel u32              = 4
+llama_model_loader: - kv  44:                  qwen4exp.ple.eos_token_id u32              = 248044
+llama_model_loader: - kv  45:                qwen4exp.ple.image_token_id u32              = 248056
+llama_model_loader: - kv  46:  qwen4exp.embedding_length_per_layer_input u32              = 128
+llama_model_loader: - kv  47:             qwen4exp.ple.layer_multipliers arr[u64,3]       = [23703573157769, 20109073645365, 8052...
+llama_model_loader: - kv  48:                  qwen4exp.ple.head_offsets arr[u64,16]      = [0, 10000019, 20000098, 30000201, 400...
+llama_model_loader: - kv  49:              qwen4exp.ple.head_vocab_sizes arr[u64,16]      = [10000019, 10000079, 10000103, 100001...
+llama_model_loader: - kv  50:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  51:                         tokenizer.ggml.pre str              = qwen4
+llama_model_loader: - kv  52:                      tokenizer.ggml.tokens arr[str,248320]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  53:                  tokenizer.ggml.token_type arr[i32,248320]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  54:                      tokenizer.ggml.merges arr[str,247587]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  55:                tokenizer.ggml.eos_token_id u32              = 248046
+llama_model_loader: - kv  56:            tokenizer.ggml.padding_token_id u32              = 248044
+llama_model_loader: - kv  57:               tokenizer.ggml.add_bos_token bool             = false
+llama_model_loader: - kv  58:               tokenizer.ggml.add_eos_token bool             = false
+llama_model_loader: - kv  59:                    tokenizer.chat_template str              = {#- Qwen4 Jinja chat template for com...
+llama_model_loader: - kv  60:                tokenizer.ggml.clean_spaces bool             = false
+llama_model_loader: - kv  61:               general.quantization_version u32              = 2
+llama_model_loader: - kv  62:                          general.file_type u32              = 24
+llama_model_loader: - kv  63:                      quantize.imatrix.file str              = Qwen4-35B-A3B-GGUF/imatrix_unsloth.gguf
+llama_model_loader: - kv  64:                   quantize.imatrix.dataset str              = unsloth_calibration_Qwen4-35B-A3B.txt
+llama_model_loader: - kv  65:             quantize.imatrix.entries_count u32              = 632
+llama_model_loader: - kv  66:              quantize.imatrix.chunks_count u32              = 93
+llama_model_loader: - kv  67:                                   split.no u16              = 0
+llama_model_loader: - kv  68:                        split.tensors.count i32              = 912
+llama_model_loader: - kv  69:                                split.count u16              = 2
+llama_model_loader: - type  f32:  294 tensors
+llama_model_loader: - type  f16:    1 tensors
+llama_model_loader: - type q4_0:  424 tensors
+llama_model_loader: - type q8_0:   65 tensors
+llama_model_loader: - type q4_K:    6 tensors
+llama_model_loader: - type iq2_xxs:   48 tensors
+llama_model_loader: - type iq2_xs:    8 tensors
+llama_model_loader: - type iq1_s:   48 tensors
+llama_model_loader: - type iq4_nl:    2 tensors
+llama_model_loader: - type iq1_m:   16 tensors
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = IQ1_S - 1.5625 bpw
+print_info: file size   = 19.58 GiB (2.98 BPW) 
+validate_override: Using metadata override (  int) 'qwen4exp.expert_used_count' = 6
+load: 0 unused tokens
+load: printing all EOG tokens:
+load:   - 248044 ('<|endoftext|>')
+load:   - 248046 ('<|im_end|>')
+load:   - 248063 ('<|fim_pad|>')
+load:   - 248064 ('<|repo_name|>')
+load:   - 248065 ('<|file_sep|>')
+load: special tokens cache size = 33
+load: token to piece cache size = 1.7581 MB
+print_info: arch                  = qwen4exp
+print_info: vocab_only            = 0
+print_info: no_alloc              = 0
+print_info: n_ctx_train           = 1048576
+print_info: n_embd_inp            = 2048
+print_info: n_embd                = 2048
+print_info: n_embd_out            = 8192
+print_info: n_layer               = 40
+print_info: n_layer_all           = 41
+print_info: n_head                = 16
+print_info: n_head_kv             = 2
+print_info: n_rot                 = 64
+print_info: n_swa                 = 0
+print_info: is_swa_any            = 0
+print_info: non_causal_type       = 0
+print_info: n_embd_head_k         = 256
+print_info: n_embd_head_v         = 256
+print_info: n_gqa                 = 8
+print_info: n_embd_k_gqa          = 512
+print_info: n_embd_v_gqa          = 512
+print_info: f_norm_eps            = 0.0e+00
+print_info: f_norm_rms_eps        = 1.0e-06
+print_info: f_clamp_kqv           = 0.0e+00
+print_info: f_max_alibi_bias      = 0.0e+00
+print_info: f_logit_scale         = 0.0e+00
+print_info: f_attn_scale          = 0.0e+00
+print_info: f_attn_value_scale    = 0.0000
+print_info: n_ff                  = 0
+print_info: n_expert              = 256
+print_info: n_expert_used         = 6
+print_info: n_expert_groups       = 0
+print_info: n_group_used          = 0
+print_info: causal attn           = 1
+print_info: pooling type          = -1
+print_info: rope type             = 40
+print_info: rope scaling          = linear
+print_info: freq_base_train       = 10000000.0
+print_info: freq_scale_train      = 1
+print_info: n_ctx_orig_yarn       = 1048576
+print_info: rope_yarn_log_mul     = 0.0000
+print_info: rope_finetuned        = unknown
+print_info: mrope sections        = [11, 11, 10, 0]
+print_info: model type            = 35B.A3B
+print_info: model params          = 56.38 B
+print_info: general.name          = Qwen4-35B-A3B
+print_info: vocab type            = BPE
+print_info: n_vocab               = 248320
+print_info: n_merges              = 247587
+print_info: BOS token             = 11 ','
+print_info: EOS token             = 248046 '<|im_end|>'
+print_info: EOT token             = 248044 '<|endoftext|>'
+print_info: PAD token             = 248044 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: FIM PRE token         = 248060 '<|fim_prefix|>'
+print_info: FIM SUF token         = 248062 '<|fim_suffix|>'
+print_info: FIM MID token         = 248061 '<|fim_middle|>'
+print_info: FIM PAD token         = 248063 '<|fim_pad|>'
+print_info: FIM REP token         = 248064 '<|repo_name|>'
+print_info: FIM SEP token         = 248065 '<|file_sep|>'
+print_info: EOG token             = 248044 '<|endoftext|>'
+print_info: EOG token             = 248046 '<|im_end|>'
+print_info: EOG token             = 248063 '<|fim_pad|>'
+print_info: EOG token             = 248064 '<|repo_name|>'
+print_info: EOG token             = 248065 '<|file_sep|>'
+print_info: max token length      = 256
+load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.hc_attn_up.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1198080 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_up.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1198080 bytes) -- ignoring
+model has unused tensor blk.40.attn_q.weight (size = 9437184 bytes) -- ignoring
+model has unused tensor blk.40.attn_k.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.attn_v.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.attn_output.weight (size = 4718592 bytes) -- ignoring
+model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.40.indexer.q_proj.weight (size = 1114112 bytes) -- ignoring
+model has unused tensor blk.40.indexer.k_proj.weight (size = 278528 bytes) -- ignoring
+model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_inp.weight (size = 557056 bytes) -- ignoring
+model has unused tensor blk.40.ffn_down_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_up_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.ffn_up_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.ffn_down_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.nextn.eh_proj.weight (size = 4718592 bytes) -- ignoring
+model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1179648 bytes) -- ignoring
+init_mappings: prefetch size (19.59 GiB) is larger than host memory (3.59 GiB), not prefetching
+load_tensors:   CPU_Mapped model buffer size =  8058.10 MiB
+load_tensors:   CPU_Mapped model buffer size =   545.62 MiB
+load_tensors:   CPU_Mapped model buffer size = 10986.57 MiB
+bmoe: model load: weights 0% copied (2.0 s, 2.0 s since the last line)
+bmoe: model load: weights 100% copied (2.0 s, 0.0 s since the last line)
+bmoe: memory: phase=model-loaded process_footprint_mib=-1.000 process_headroom_mib=-1.000 rss_mib=88.430 compressed_or_swap_mib=0.000 system_available_mib=2519.172
+llama_init_from_model: enabling flash_attn since it is required for quantized V cache
+llama_context: constructing llama_context
+llama_context: n_seq_max             = 1
+llama_context: n_ctx                 = 512
+llama_context: n_ctx_seq             = 512
+llama_context: n_batch               = 512
+llama_context: n_ubatch              = 512
+llama_context: causal_attn           = 1
+llama_context: flash_attn            = enabled
+llama_context: kv_unified            = false
+llama_context: freq_base             = 10000000.0
+llama_context: freq_scale            = 1
+llama_context: n_rs_seq              = 0
+llama_context: rs_replay             = false
+llama_context: n_outputs_max         = 128
+llama_context: n_outputs_max_per_seq = 1
+llama_context: n_ctx_seq (512) < n_ctx_train (1048576) -- the full capacity of the model will not be utilized
+llama_context:        CPU  output buffer size =     0.95 MiB
+llama_kv_cache:        CPU KV buffer size =     5.31 MiB
+llama_kv_cache: size =    5.31 MiB (   512 cells,  10 layers,  1/1 seqs), K (q8_0):    2.66 MiB, V (q8_0):    2.66 MiB
+llama_kv_cache: n_rot_k = 256, n_embd_head_k_all = 256
+llama_kv_cache: n_rot_v = 64, n_embd_head_k_all = 256
+init_rotation:        CPU rotation buffer size =     2.66 MiB
+llama_memory_recurrent:        CPU RS buffer size =    63.09 MiB
+llama_memory_recurrent: size =   63.09 MiB (     1 cells,  40 layers,  1 seqs  0 rs_seq), R (f32):    2.81 MiB, S (f32):   60.00 MiB, P (f32):    0.28 MiB
+operator(): creating indexer KV cache, size = 512 cells
+llama_kv_cache:        CPU KV buffer size =     1.33 MiB
+llama_kv_cache: size =    1.33 MiB (   512 cells,  10 layers,  1/1 seqs), K (q8_0):    1.33 MiB, V (q8_0):    0.00 MiB
+llama_kv_cache: n_rot_k = 256, n_embd_head_k_all = 256
+llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 0
+init_rotation:        CPU rotation buffer size =     2.50 MiB
+sched_reserve: reserving ...
+resolve_fused_ops: Flash Attention over K/V rows enabled
+resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+resolve_fused_ops: fused DeepSeek V4 HC post enabled
+resolve_fused_ops: resolving fused top-k mask support:
+resolve_fused_ops: fused top-k mask enabled
+resolve_fused_ops: direct depthwise conv enabled
+sched_reserve:        CPU compute buffer size =   148.09 MiB
+sched_reserve: graph: nodes = 5369, splits = 1, input objects = 6, input tensors = 18
+sched_reserve: reserve took 159.68 ms, sched copies = 1
+bmoe: expert cache evicts by decayed frequency (half-life 8 tokens)
+bmoe: dense-weights=anon — 10986 MiB in 1 tensor(s) exceeds the 2414 MiB available: left mmap'd with random-access advice, outside the warm sweep and the residency sensor
+bmoe: row-stream — 272 MiB in 1 row-gathered table(s) served from flash, 16 MiB window
+bmoe: dense-weights=anon — 272 MiB of row-gathered table(s) left out of the resident set
+bmoe: dense-mali — 272 MiB in 1 dense Q4_0 tensor(s) offloaded to Mali-G71 OpenCL (arm_dot_acc)
+bmoe: dense-repack — 995 MiB in 474 dense tensors repacked to ARMv8.0 4x8 NEON
+bmoe: dense-weights=anon — 1002 MiB in 759 anon buffers
+bmoe: dense-weights=anon — dropped 1272 MiB of now-unused mmap pages
+bmoe: expert pages: 7055 MiB of the model's mapping handed back
+bmoe: expert streaming ON  n_expert=256 o_direct=1 io_threads=2 cache=800 MiB shards=2
+bmoe: page cache: the model files' read-ahead handed back (2 file(s))
+bmoe: memory: phase=session-ready process_footprint_mib=-1.000 process_headroom_mib=-1.000 rss_mib=1497.188 compressed_or_swap_mib=0.000 system_available_mib=1190.988
+
+
+Let $x$ be the cost of the ball.
+Since the bat costs $1.00 more than the ball, the cost of the bat is $x + 1.00$.
+The total cost of the bat and the ball is $1.10. We can set up the
+
+generation: 64 tokens, 0.425 s/token (2.351 tok/s)
+compute: 93.0% CPU occupancy (3.1641 cpu-s/token over 8 threads), 10.08 major faults/token
+prefill: 39 tokens, 12.202 s (3.2 tok/s) | model load 15.327 s | TTFT 27.529 s
+mode: expert streaming, cache 800 MiB, dense anon, overlap
+moe-stream: read 613.1 MiB (9.58 MiB/token), decode 0.425 s/token (compute 0.391 + cache mgmt 0.007 + flash I/O 0.057 s/token, 169 MiB/s)
+moe-cache: 81.5% hit, resident 799.4 MiB
+moe-cache: 2120 evictions, 539 re-reads (8.4/token) — bytes the cache had already paid for once
+moe-rows: 273 MiB of row-gathered table(s) off the resident set, 0.6 MiB resident, 206 rows gathered, 37 reads (0.7 MiB)
+moe-overlap: stall 0.027 s/token (flash reads overlapped with FFN compute)
+moe-substitute: 4924/15360 reranked slots went to a resident expert (32.1%), margin 0.15 x score range
+BATT_TEMP_TENTHS_C_AFTER: 296
+MEMINFO_AFTER:
+MemTotal:        3768036 kB
+MemAvailable:    2695660 kB
+SwapTotal:       2097148 kB
+SwapFree:        1628124 kB
+
+======================================================================
+CASE: v3_quality_k6_sub015_mali0_ablation
+DATE_UTC: 2026-12-16T08:30:48Z
+BATT_TEMP_TENTHS_C_BEFORE: 297
+MEMINFO_BEFORE:
+MemTotal:        3768036 kB
+MemAvailable:    2691176 kB
+SwapTotal:       2097148 kB
+SwapFree:        1630148 kB
+CMD: BMOE_MALI=0 ./bmoe-cli -m /data/local/tmp/models/S8-Turbo/Qwen4-35B-A3B-S8-Turbo-00001-of-00002.gguf -p '...' -n 64 -c 512 --ctx-checkpoints 0 -t 8 --moe-stream --overlap --cache-mb 800 --force-cache --io-threads 2 --dense-weights anon --row-stream --row-stream-mb 16 --n-expert-used 6 --expert-substitute 0.15 --temp 0
+---OUTPUT---
+A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost? Show the algebra briefly.llama_model_loader: additional 1 GGUFs metadata loaded.
+llama_model_loader: loaded meta data with 70 key-value pairs and 912 tensors from /data/local/tmp/models/S8-Turbo/Qwen4-35B-A3B-S8-Turbo-00001-of-00002.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen4exp
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 20
+llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+llama_model_loader: - kv   5:                               general.name str              = Qwen4-35B-A3B
+llama_model_loader: - kv   6:                         general.size_label str              = 256x23B
+llama_model_loader: - kv   7:                            general.license str              = apache-2.0
+llama_model_loader: - kv   8:                       general.quantized_by str              = Unsloth
+llama_model_loader: - kv   9:                           general.repo_url str              = https://huggingface.co/unsloth
+llama_model_loader: - kv  10:                               general.tags arr[str,1]       = ["unsloth"]
+llama_model_loader: - kv  11:                       qwen4exp.block_count u32              = 41
+llama_model_loader: - kv  12:                    qwen4exp.context_length u32              = 1048576
+llama_model_loader: - kv  13:                  qwen4exp.embedding_length u32              = 2048
+llama_model_loader: - kv  14:              qwen4exp.attention.head_count u32              = 16
+llama_model_loader: - kv  15:           qwen4exp.attention.head_count_kv u32              = 2
+llama_model_loader: - kv  16:           qwen4exp.rope.dimension_sections arr[i32,4]       = [11, 11, 10, 0]
+llama_model_loader: - kv  17:                    qwen4exp.rope.freq_base f32              = 10000000.000000
+llama_model_loader: - kv  18:  qwen4exp.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  19:                      qwen4exp.expert_count u32              = 256
+llama_model_loader: - kv  20:                 qwen4exp.expert_used_count u32              = 8
+llama_model_loader: - kv  21:              qwen4exp.attention.key_length u32              = 256
+llama_model_loader: - kv  22:            qwen4exp.attention.value_length u32              = 256
+llama_model_loader: - kv  23:        qwen4exp.expert_feed_forward_length u32              = 512
+llama_model_loader: - kv  24: qwen4exp.expert_shared_feed_forward_length u32              = 512
+llama_model_loader: - kv  25:              qwen4exp.nextn_predict_layers u32              = 1
+llama_model_loader: - kv  26:                   qwen4exp.ssm.conv_kernel u32              = 4
+llama_model_loader: - kv  27:                    qwen4exp.ssm.state_size u32              = 128
+llama_model_loader: - kv  28:                   qwen4exp.ssm.group_count u32              = 16
+llama_model_loader: - kv  29:                qwen4exp.ssm.time_step_rank u32              = 32
+llama_model_loader: - kv  30:                    qwen4exp.ssm.inner_size u32              = 4096
+llama_model_loader: - kv  31:        qwen4exp.attention.recurrent_layers arr[bool,41]     = [true, true, true, false, true, true,...
+llama_model_loader: - kv  32:           qwen4exp.full_attention_interval u32              = 4
+llama_model_loader: - kv  33:              qwen4exp.rope.dimension_count u32              = 64
+llama_model_loader: - kv  34:            qwen4exp.hyper_connection.count u32              = 4
+llama_model_loader: - kv  35:         qwen4exp.hyper_connection.low_rank u32              = 256
+llama_model_loader: - kv  36:      qwen4exp.attention.indexer.head_count u32              = 4
+llama_model_loader: - kv  37:      qwen4exp.attention.indexer.key_length u32              = 128
+llama_model_loader: - kv  38:           qwen4exp.attention.indexer.top_k u32              = 2048
+llama_model_loader: - kv  39:         qwen4exp.attention.compress_ratios arr[i32,41]      = [0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, ...
+llama_model_loader: - kv  40:                        qwen4exp.ple.layers arr[i32,1]       = [1]
+llama_model_loader: - kv  41:                    qwen4exp.ple.ngram_size u32              = 3
+llama_model_loader: - kv  42:               qwen4exp.ple.heads_per_ngram u32              = 8
+llama_model_loader: - kv  43:                   qwen4exp.ple.conv_kernel u32              = 4
+llama_model_loader: - kv  44:                  qwen4exp.ple.eos_token_id u32              = 248044
+llama_model_loader: - kv  45:                qwen4exp.ple.image_token_id u32              = 248056
+llama_model_loader: - kv  46:  qwen4exp.embedding_length_per_layer_input u32              = 128
+llama_model_loader: - kv  47:             qwen4exp.ple.layer_multipliers arr[u64,3]       = [23703573157769, 20109073645365, 8052...
+llama_model_loader: - kv  48:                  qwen4exp.ple.head_offsets arr[u64,16]      = [0, 10000019, 20000098, 30000201, 400...
+llama_model_loader: - kv  49:              qwen4exp.ple.head_vocab_sizes arr[u64,16]      = [10000019, 10000079, 10000103, 100001...
+llama_model_loader: - kv  50:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  51:                         tokenizer.ggml.pre str              = qwen4
+llama_model_loader: - kv  52:                      tokenizer.ggml.tokens arr[str,248320]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  53:                  tokenizer.ggml.token_type arr[i32,248320]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  54:                      tokenizer.ggml.merges arr[str,247587]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  55:                tokenizer.ggml.eos_token_id u32              = 248046
+llama_model_loader: - kv  56:            tokenizer.ggml.padding_token_id u32              = 248044
+llama_model_loader: - kv  57:               tokenizer.ggml.add_bos_token bool             = false
+llama_model_loader: - kv  58:               tokenizer.ggml.add_eos_token bool             = false
+llama_model_loader: - kv  59:                    tokenizer.chat_template str              = {#- Qwen4 Jinja chat template for com...
+llama_model_loader: - kv  60:                tokenizer.ggml.clean_spaces bool             = false
+llama_model_loader: - kv  61:               general.quantization_version u32              = 2
+llama_model_loader: - kv  62:                          general.file_type u32              = 24
+llama_model_loader: - kv  63:                      quantize.imatrix.file str              = Qwen4-35B-A3B-GGUF/imatrix_unsloth.gguf
+llama_model_loader: - kv  64:                   quantize.imatrix.dataset str              = unsloth_calibration_Qwen4-35B-A3B.txt
+llama_model_loader: - kv  65:             quantize.imatrix.entries_count u32              = 632
+llama_model_loader: - kv  66:              quantize.imatrix.chunks_count u32              = 93
+llama_model_loader: - kv  67:                                   split.no u16              = 0
+llama_model_loader: - kv  68:                        split.tensors.count i32              = 912
+llama_model_loader: - kv  69:                                split.count u16              = 2
+llama_model_loader: - type  f32:  294 tensors
+llama_model_loader: - type  f16:    1 tensors
+llama_model_loader: - type q4_0:  424 tensors
+llama_model_loader: - type q8_0:   65 tensors
+llama_model_loader: - type q4_K:    6 tensors
+llama_model_loader: - type iq2_xxs:   48 tensors
+llama_model_loader: - type iq2_xs:    8 tensors
+llama_model_loader: - type iq1_s:   48 tensors
+llama_model_loader: - type iq4_nl:    2 tensors
+llama_model_loader: - type iq1_m:   16 tensors
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = IQ1_S - 1.5625 bpw
+print_info: file size   = 19.58 GiB (2.98 BPW) 
+validate_override: Using metadata override (  int) 'qwen4exp.expert_used_count' = 6
+load: 0 unused tokens
+load: printing all EOG tokens:
+load:   - 248044 ('<|endoftext|>')
+load:   - 248046 ('<|im_end|>')
+load:   - 248063 ('<|fim_pad|>')
+load:   - 248064 ('<|repo_name|>')
+load:   - 248065 ('<|file_sep|>')
+load: special tokens cache size = 33
+load: token to piece cache size = 1.7581 MB
+print_info: arch                  = qwen4exp
+print_info: vocab_only            = 0
+print_info: no_alloc              = 0
+print_info: n_ctx_train           = 1048576
+print_info: n_embd_inp            = 2048
+print_info: n_embd                = 2048
+print_info: n_embd_out            = 8192
+print_info: n_layer               = 40
+print_info: n_layer_all           = 41
+print_info: n_head                = 16
+print_info: n_head_kv             = 2
+print_info: n_rot                 = 64
+print_info: n_swa                 = 0
+print_info: is_swa_any            = 0
+print_info: non_causal_type       = 0
+print_info: n_embd_head_k         = 256
+print_info: n_embd_head_v         = 256
+print_info: n_gqa                 = 8
+print_info: n_embd_k_gqa          = 512
+print_info: n_embd_v_gqa          = 512
+print_info: f_norm_eps            = 0.0e+00
+print_info: f_norm_rms_eps        = 1.0e-06
+print_info: f_clamp_kqv           = 0.0e+00
+print_info: f_max_alibi_bias      = 0.0e+00
+print_info: f_logit_scale         = 0.0e+00
+print_info: f_attn_scale          = 0.0e+00
+print_info: f_attn_value_scale    = 0.0000
+print_info: n_ff                  = 0
+print_info: n_expert              = 256
+print_info: n_expert_used         = 6
+print_info: n_expert_groups       = 0
+print_info: n_group_used          = 0
+print_info: causal attn           = 1
+print_info: pooling type          = -1
+print_info: rope type             = 40
+print_info: rope scaling          = linear
+print_info: freq_base_train       = 10000000.0
+print_info: freq_scale_train      = 1
+print_info: n_ctx_orig_yarn       = 1048576
+print_info: rope_yarn_log_mul     = 0.0000
+print_info: rope_finetuned        = unknown
+print_info: mrope sections        = [11, 11, 10, 0]
+print_info: model type            = 35B.A3B
+print_info: model params          = 56.38 B
+print_info: general.name          = Qwen4-35B-A3B
+print_info: vocab type            = BPE
+print_info: n_vocab               = 248320
+print_info: n_merges              = 247587
+print_info: BOS token             = 11 ','
+print_info: EOS token             = 248046 '<|im_end|>'
+print_info: EOT token             = 248044 '<|endoftext|>'
+print_info: PAD token             = 248044 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: FIM PRE token         = 248060 '<|fim_prefix|>'
+print_info: FIM SUF token         = 248062 '<|fim_suffix|>'
+print_info: FIM MID token         = 248061 '<|fim_middle|>'
+print_info: FIM PAD token         = 248063 '<|fim_pad|>'
+print_info: FIM REP token         = 248064 '<|repo_name|>'
+print_info: FIM SEP token         = 248065 '<|file_sep|>'
+print_info: EOG token             = 248044 '<|endoftext|>'
+print_info: EOG token             = 248046 '<|im_end|>'
+print_info: EOG token             = 248063 '<|fim_pad|>'
+print_info: EOG token             = 248064 '<|repo_name|>'
+print_info: EOG token             = 248065 '<|file_sep|>'
+print_info: max token length      = 256
+load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.hc_attn_up.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1198080 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_up.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1198080 bytes) -- ignoring
+model has unused tensor blk.40.attn_q.weight (size = 9437184 bytes) -- ignoring
+model has unused tensor blk.40.attn_k.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.attn_v.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.attn_output.weight (size = 4718592 bytes) -- ignoring
+model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.40.indexer.q_proj.weight (size = 1114112 bytes) -- ignoring
+model has unused tensor blk.40.indexer.k_proj.weight (size = 278528 bytes) -- ignoring
+model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_inp.weight (size = 557056 bytes) -- ignoring
+model has unused tensor blk.40.ffn_down_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_up_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.ffn_up_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.ffn_down_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.nextn.eh_proj.weight (size = 4718592 bytes) -- ignoring
+model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1179648 bytes) -- ignoring
+init_mappings: prefetch size (19.59 GiB) is larger than host memory (3.59 GiB), not prefetching
+load_tensors:   CPU_Mapped model buffer size =  8058.10 MiB
+load_tensors:   CPU_Mapped model buffer size =   545.62 MiB
+load_tensors:   CPU_Mapped model buffer size = 10986.57 MiB
+bmoe: model load: weights 0% copied (2.0 s, 2.0 s since the last line)
+bmoe: model load: weights 100% copied (2.0 s, 0.0 s since the last line)
+bmoe: memory: phase=model-loaded process_footprint_mib=-1.000 process_headroom_mib=-1.000 rss_mib=88.016 compressed_or_swap_mib=0.000 system_available_mib=2558.109
+llama_init_from_model: enabling flash_attn since it is required for quantized V cache
+llama_context: constructing llama_context
+llama_context: n_seq_max             = 1
+llama_context: n_ctx                 = 512
+llama_context: n_ctx_seq             = 512
+llama_context: n_batch               = 512
+llama_context: n_ubatch              = 512
+llama_context: causal_attn           = 1
+llama_context: flash_attn            = enabled
+llama_context: kv_unified            = false
+llama_context: freq_base             = 10000000.0
+llama_context: freq_scale            = 1
+llama_context: n_rs_seq              = 0
+llama_context: rs_replay             = false
+llama_context: n_outputs_max         = 128
+llama_context: n_outputs_max_per_seq = 1
+llama_context: n_ctx_seq (512) < n_ctx_train (1048576) -- the full capacity of the model will not be utilized
+llama_context:        CPU  output buffer size =     0.95 MiB
+llama_kv_cache:        CPU KV buffer size =     5.31 MiB
+llama_kv_cache: size =    5.31 MiB (   512 cells,  10 layers,  1/1 seqs), K (q8_0):    2.66 MiB, V (q8_0):    2.66 MiB
+llama_kv_cache: n_rot_k = 256, n_embd_head_k_all = 256
+llama_kv_cache: n_rot_v = 64, n_embd_head_k_all = 256
+init_rotation:        CPU rotation buffer size =     2.66 MiB
+llama_memory_recurrent:        CPU RS buffer size =    63.09 MiB
+llama_memory_recurrent: size =   63.09 MiB (     1 cells,  40 layers,  1 seqs  0 rs_seq), R (f32):    2.81 MiB, S (f32):   60.00 MiB, P (f32):    0.28 MiB
+operator(): creating indexer KV cache, size = 512 cells
+llama_kv_cache:        CPU KV buffer size =     1.33 MiB
+llama_kv_cache: size =    1.33 MiB (   512 cells,  10 layers,  1/1 seqs), K (q8_0):    1.33 MiB, V (q8_0):    0.00 MiB
+llama_kv_cache: n_rot_k = 256, n_embd_head_k_all = 256
+llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 0
+init_rotation:        CPU rotation buffer size =     2.50 MiB
+sched_reserve: reserving ...
+resolve_fused_ops: Flash Attention over K/V rows enabled
+resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+resolve_fused_ops: fused DeepSeek V4 HC post enabled
+resolve_fused_ops: resolving fused top-k mask support:
+resolve_fused_ops: fused top-k mask enabled
+resolve_fused_ops: direct depthwise conv enabled
+sched_reserve:        CPU compute buffer size =   148.09 MiB
+sched_reserve: graph: nodes = 5369, splits = 1, input objects = 6, input tensors = 18
+sched_reserve: reserve took 161.70 ms, sched copies = 1
+bmoe: expert cache evicts by decayed frequency (half-life 8 tokens)
+bmoe: dense-weights=anon — 10986 MiB in 1 tensor(s) exceeds the 2448 MiB available: left mmap'd with random-access advice, outside the warm sweep and the residency sensor
+bmoe: row-stream — 272 MiB in 1 row-gathered table(s) served from flash, 16 MiB window
+bmoe: dense-weights=anon — 272 MiB of row-gathered table(s) left out of the resident set
+bmoe: dense-repack — 1268 MiB in 475 dense tensors repacked to ARMv8.0 4x8 NEON
+bmoe: dense-weights=anon — 1274 MiB in 760 anon buffers
+bmoe: dense-weights=anon — dropped 1272 MiB of now-unused mmap pages
+bmoe: expert pages: 7055 MiB of the model's mapping handed back
+bmoe: expert streaming ON  n_expert=256 o_direct=1 io_threads=2 cache=800 MiB shards=2
+bmoe: page cache: the model files' read-ahead handed back (2 file(s))
+bmoe: memory: phase=session-ready process_footprint_mib=-1.000 process_headroom_mib=-1.000 rss_mib=1461.297 compressed_or_swap_mib=0.000 system_available_mib=1244.207
+
+
+Let $x$ be the cost of the ball.
+Since the bat costs $1.00 more than the ball, the cost of the bat is $x + 1.00$.
+The total cost of the bat and the ball is $1.10. We can set up the
+
+generation: 64 tokens, 0.397 s/token (2.516 tok/s)
+compute: 94.5% CPU occupancy (3.0055 cpu-s/token over 8 threads), 10.08 major faults/token
+prefill: 39 tokens, 12.078 s (3.2 tok/s) | model load 14.289 s | TTFT 26.367 s
+mode: expert streaming, cache 800 MiB, dense anon, overlap
+moe-stream: read 613.1 MiB (9.58 MiB/token), decode 0.397 s/token (compute 0.365 + cache mgmt 0.006 + flash I/O 0.056 s/token, 170 MiB/s)
+moe-cache: 81.5% hit, resident 799.4 MiB
+moe-cache: 2120 evictions, 539 re-reads (8.4/token) — bytes the cache had already paid for once
+moe-rows: 273 MiB of row-gathered table(s) off the resident set, 0.6 MiB resident, 206 rows gathered, 37 reads (0.7 MiB)
+moe-overlap: stall 0.026 s/token (flash reads overlapped with FFN compute)
+moe-substitute: 4924/15360 reranked slots went to a resident expert (32.1%), margin 0.15 x score range
+BATT_TEMP_TENTHS_C_AFTER: 303
+MEMINFO_AFTER:
+MemTotal:        3768036 kB
+MemAvailable:    2753648 kB
+SwapTotal:       2097148 kB
+SwapFree:        1627300 kB
+
+======================================================================
+CASE: v3_full_routing_k8_sub0_mali1
+DATE_UTC: 2026-12-16T08:31:46Z
+BATT_TEMP_TENTHS_C_BEFORE: 303
+MEMINFO_BEFORE:
+MemTotal:        3768036 kB
+MemAvailable:    2752732 kB
+SwapTotal:       2097148 kB
+SwapFree:        1627308 kB
+CMD: BMOE_MALI=1 ./bmoe-cli -m /data/local/tmp/models/S8-Turbo/Qwen4-35B-A3B-S8-Turbo-00001-of-00002.gguf -p '...' -n 64 -c 512 --ctx-checkpoints 0 -t 8 --moe-stream --overlap --cache-mb 800 --force-cache --io-threads 4 --dense-weights anon --row-stream --row-stream-mb 16 --n-expert-used 8 --expert-substitute 0 --temp 0
+---OUTPUT---
+A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost? Show the algebra briefly.llama_model_loader: additional 1 GGUFs metadata loaded.
+llama_model_loader: loaded meta data with 70 key-value pairs and 912 tensors from /data/local/tmp/models/S8-Turbo/Qwen4-35B-A3B-S8-Turbo-00001-of-00002.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = qwen4exp
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 20
+llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+llama_model_loader: - kv   5:                               general.name str              = Qwen4-35B-A3B
+llama_model_loader: - kv   6:                         general.size_label str              = 256x23B
+llama_model_loader: - kv   7:                            general.license str              = apache-2.0
+llama_model_loader: - kv   8:                       general.quantized_by str              = Unsloth
+llama_model_loader: - kv   9:                           general.repo_url str              = https://huggingface.co/unsloth
+llama_model_loader: - kv  10:                               general.tags arr[str,1]       = ["unsloth"]
+llama_model_loader: - kv  11:                       qwen4exp.block_count u32              = 41
+llama_model_loader: - kv  12:                    qwen4exp.context_length u32              = 1048576
+llama_model_loader: - kv  13:                  qwen4exp.embedding_length u32              = 2048
+llama_model_loader: - kv  14:              qwen4exp.attention.head_count u32              = 16
+llama_model_loader: - kv  15:           qwen4exp.attention.head_count_kv u32              = 2
+llama_model_loader: - kv  16:           qwen4exp.rope.dimension_sections arr[i32,4]       = [11, 11, 10, 0]
+llama_model_loader: - kv  17:                    qwen4exp.rope.freq_base f32              = 10000000.000000
+llama_model_loader: - kv  18:  qwen4exp.attention.layer_norm_rms_epsilon f32              = 0.000001
+llama_model_loader: - kv  19:                      qwen4exp.expert_count u32              = 256
+llama_model_loader: - kv  20:                 qwen4exp.expert_used_count u32              = 8
+llama_model_loader: - kv  21:              qwen4exp.attention.key_length u32              = 256
+llama_model_loader: - kv  22:            qwen4exp.attention.value_length u32              = 256
+llama_model_loader: - kv  23:        qwen4exp.expert_feed_forward_length u32              = 512
+llama_model_loader: - kv  24: qwen4exp.expert_shared_feed_forward_length u32              = 512
+llama_model_loader: - kv  25:              qwen4exp.nextn_predict_layers u32              = 1
+llama_model_loader: - kv  26:                   qwen4exp.ssm.conv_kernel u32              = 4
+llama_model_loader: - kv  27:                    qwen4exp.ssm.state_size u32              = 128
+llama_model_loader: - kv  28:                   qwen4exp.ssm.group_count u32              = 16
+llama_model_loader: - kv  29:                qwen4exp.ssm.time_step_rank u32              = 32
+llama_model_loader: - kv  30:                    qwen4exp.ssm.inner_size u32              = 4096
+llama_model_loader: - kv  31:        qwen4exp.attention.recurrent_layers arr[bool,41]     = [true, true, true, false, true, true,...
+llama_model_loader: - kv  32:           qwen4exp.full_attention_interval u32              = 4
+llama_model_loader: - kv  33:              qwen4exp.rope.dimension_count u32              = 64
+llama_model_loader: - kv  34:            qwen4exp.hyper_connection.count u32              = 4
+llama_model_loader: - kv  35:         qwen4exp.hyper_connection.low_rank u32              = 256
+llama_model_loader: - kv  36:      qwen4exp.attention.indexer.head_count u32              = 4
+llama_model_loader: - kv  37:      qwen4exp.attention.indexer.key_length u32              = 128
+llama_model_loader: - kv  38:           qwen4exp.attention.indexer.top_k u32              = 2048
+llama_model_loader: - kv  39:         qwen4exp.attention.compress_ratios arr[i32,41]      = [0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, ...
+llama_model_loader: - kv  40:                        qwen4exp.ple.layers arr[i32,1]       = [1]
+llama_model_loader: - kv  41:                    qwen4exp.ple.ngram_size u32              = 3
+llama_model_loader: - kv  42:               qwen4exp.ple.heads_per_ngram u32              = 8
+llama_model_loader: - kv  43:                   qwen4exp.ple.conv_kernel u32              = 4
+llama_model_loader: - kv  44:                  qwen4exp.ple.eos_token_id u32              = 248044
+llama_model_loader: - kv  45:                qwen4exp.ple.image_token_id u32              = 248056
+llama_model_loader: - kv  46:  qwen4exp.embedding_length_per_layer_input u32              = 128
+llama_model_loader: - kv  47:             qwen4exp.ple.layer_multipliers arr[u64,3]       = [23703573157769, 20109073645365, 8052...
+llama_model_loader: - kv  48:                  qwen4exp.ple.head_offsets arr[u64,16]      = [0, 10000019, 20000098, 30000201, 400...
+llama_model_loader: - kv  49:              qwen4exp.ple.head_vocab_sizes arr[u64,16]      = [10000019, 10000079, 10000103, 100001...
+llama_model_loader: - kv  50:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  51:                         tokenizer.ggml.pre str              = qwen4
+llama_model_loader: - kv  52:                      tokenizer.ggml.tokens arr[str,248320]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  53:                  tokenizer.ggml.token_type arr[i32,248320]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  54:                      tokenizer.ggml.merges arr[str,247587]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+llama_model_loader: - kv  55:                tokenizer.ggml.eos_token_id u32              = 248046
+llama_model_loader: - kv  56:            tokenizer.ggml.padding_token_id u32              = 248044
+llama_model_loader: - kv  57:               tokenizer.ggml.add_bos_token bool             = false
+llama_model_loader: - kv  58:               tokenizer.ggml.add_eos_token bool             = false
+llama_model_loader: - kv  59:                    tokenizer.chat_template str              = {#- Qwen4 Jinja chat template for com...
+llama_model_loader: - kv  60:                tokenizer.ggml.clean_spaces bool             = false
+llama_model_loader: - kv  61:               general.quantization_version u32              = 2
+llama_model_loader: - kv  62:                          general.file_type u32              = 24
+llama_model_loader: - kv  63:                      quantize.imatrix.file str              = Qwen4-35B-A3B-GGUF/imatrix_unsloth.gguf
+llama_model_loader: - kv  64:                   quantize.imatrix.dataset str              = unsloth_calibration_Qwen4-35B-A3B.txt
+llama_model_loader: - kv  65:             quantize.imatrix.entries_count u32              = 632
+llama_model_loader: - kv  66:              quantize.imatrix.chunks_count u32              = 93
+llama_model_loader: - kv  67:                                   split.no u16              = 0
+llama_model_loader: - kv  68:                        split.tensors.count i32              = 912
+llama_model_loader: - kv  69:                                split.count u16              = 2
+llama_model_loader: - type  f32:  294 tensors
+llama_model_loader: - type  f16:    1 tensors
+llama_model_loader: - type q4_0:  424 tensors
+llama_model_loader: - type q8_0:   65 tensors
+llama_model_loader: - type q4_K:    6 tensors
+llama_model_loader: - type iq2_xxs:   48 tensors
+llama_model_loader: - type iq2_xs:    8 tensors
+llama_model_loader: - type iq1_s:   48 tensors
+llama_model_loader: - type iq4_nl:    2 tensors
+llama_model_loader: - type iq1_m:   16 tensors
+print_info: file format = GGUF V3 (latest)
+print_info: file type   = IQ1_S - 1.5625 bpw
+print_info: file size   = 19.58 GiB (2.98 BPW) 
+validate_override: Using metadata override (  int) 'qwen4exp.expert_used_count' = 8
+load: 0 unused tokens
+load: printing all EOG tokens:
+load:   - 248044 ('<|endoftext|>')
+load:   - 248046 ('<|im_end|>')
+load:   - 248063 ('<|fim_pad|>')
+load:   - 248064 ('<|repo_name|>')
+load:   - 248065 ('<|file_sep|>')
+load: special tokens cache size = 33
+load: token to piece cache size = 1.7581 MB
+print_info: arch                  = qwen4exp
+print_info: vocab_only            = 0
+print_info: no_alloc              = 0
+print_info: n_ctx_train           = 1048576
+print_info: n_embd_inp            = 2048
+print_info: n_embd                = 2048
+print_info: n_embd_out            = 8192
+print_info: n_layer               = 40
+print_info: n_layer_all           = 41
+print_info: n_head                = 16
+print_info: n_head_kv             = 2
+print_info: n_rot                 = 64
+print_info: n_swa                 = 0
+print_info: is_swa_any            = 0
+print_info: non_causal_type       = 0
+print_info: n_embd_head_k         = 256
+print_info: n_embd_head_v         = 256
+print_info: n_gqa                 = 8
+print_info: n_embd_k_gqa          = 512
+print_info: n_embd_v_gqa          = 512
+print_info: f_norm_eps            = 0.0e+00
+print_info: f_norm_rms_eps        = 1.0e-06
+print_info: f_clamp_kqv           = 0.0e+00
+print_info: f_max_alibi_bias      = 0.0e+00
+print_info: f_logit_scale         = 0.0e+00
+print_info: f_attn_scale          = 0.0e+00
+print_info: f_attn_value_scale    = 0.0000
+print_info: n_ff                  = 0
+print_info: n_expert              = 256
+print_info: n_expert_used         = 8
+print_info: n_expert_groups       = 0
+print_info: n_group_used          = 0
+print_info: causal attn           = 1
+print_info: pooling type          = -1
+print_info: rope type             = 40
+print_info: rope scaling          = linear
+print_info: freq_base_train       = 10000000.0
+print_info: freq_scale_train      = 1
+print_info: n_ctx_orig_yarn       = 1048576
+print_info: rope_yarn_log_mul     = 0.0000
+print_info: rope_finetuned        = unknown
+print_info: mrope sections        = [11, 11, 10, 0]
+print_info: model type            = 35B.A3B
+print_info: model params          = 56.38 B
+print_info: general.name          = Qwen4-35B-A3B
+print_info: vocab type            = BPE
+print_info: n_vocab               = 248320
+print_info: n_merges              = 247587
+print_info: BOS token             = 11 ','
+print_info: EOS token             = 248046 '<|im_end|>'
+print_info: EOT token             = 248044 '<|endoftext|>'
+print_info: PAD token             = 248044 '<|endoftext|>'
+print_info: LF token              = 198 'Ċ'
+print_info: FIM PRE token         = 248060 '<|fim_prefix|>'
+print_info: FIM SUF token         = 248062 '<|fim_suffix|>'
+print_info: FIM MID token         = 248061 '<|fim_middle|>'
+print_info: FIM PAD token         = 248063 '<|fim_pad|>'
+print_info: FIM REP token         = 248064 '<|repo_name|>'
+print_info: FIM SEP token         = 248065 '<|file_sep|>'
+print_info: EOG token             = 248044 '<|endoftext|>'
+print_info: EOG token             = 248046 '<|im_end|>'
+print_info: EOG token             = 248063 '<|fim_pad|>'
+print_info: EOG token             = 248064 '<|repo_name|>'
+print_info: EOG token             = 248065 '<|file_sep|>'
+print_info: max token length      = 256
+load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.hc_attn_up.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1198080 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_up.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1198080 bytes) -- ignoring
+model has unused tensor blk.40.attn_q.weight (size = 9437184 bytes) -- ignoring
+model has unused tensor blk.40.attn_k.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.attn_v.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.attn_output.weight (size = 4718592 bytes) -- ignoring
+model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+model has unused tensor blk.40.indexer.q_proj.weight (size = 1114112 bytes) -- ignoring
+model has unused tensor blk.40.indexer.k_proj.weight (size = 278528 bytes) -- ignoring
+model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_inp.weight (size = 557056 bytes) -- ignoring
+model has unused tensor blk.40.ffn_down_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_up_exps.weight (size = 150994944 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.40.ffn_gate_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.ffn_up_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.ffn_down_shexp.weight (size = 589824 bytes) -- ignoring
+model has unused tensor blk.40.nextn.eh_proj.weight (size = 4718592 bytes) -- ignoring
+model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1179648 bytes) -- ignoring
+model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1179648 bytes) -- ignoring
+init_mappings: prefetch size (19.59 GiB) is larger than host memory (3.59 GiB), not prefetching
+load_tensors:   CPU_Mapped model buffer size =  8058.10 MiB
+load_tensors:   CPU_Mapped model buffer size =   545.62 MiB
+load_tensors:   CPU_Mapped model buffer size = 10986.57 MiB
+bmoe: model load: weights 0% copied (1.9 s, 1.9 s since the last line)
+bmoe: model load: weights 100% copied (1.9 s, 0.0 s since the last line)
+bmoe: memory: phase=model-loaded process_footprint_mib=-1.000 process_headroom_mib=-1.000 rss_mib=88.527 compressed_or_swap_mib=0.000 system_available_mib=2618.270
+llama_init_from_model: enabling flash_attn since it is required for quantized V cache
+llama_context: constructing llama_context
+llama_context: n_seq_max             = 1
+llama_context: n_ctx                 = 512
+llama_context: n_ctx_seq             = 512
+llama_context: n_batch               = 512
+llama_context: n_ubatch              = 512
+llama_context: causal_attn           = 1
+llama_context: flash_attn            = enabled
+llama_context: kv_unified            = false
+llama_context: freq_base             = 10000000.0
+llama_context: freq_scale            = 1
+llama_context: n_rs_seq              = 0
+llama_context: rs_replay             = false
+llama_context: n_outputs_max         = 128
+llama_context: n_outputs_max_per_seq = 1
+llama_context: n_ctx_seq (512) < n_ctx_train (1048576) -- the full capacity of the model will not be utilized
+llama_context:        CPU  output buffer size =     0.95 MiB
+llama_kv_cache:        CPU KV buffer size =     5.31 MiB
+llama_kv_cache: size =    5.31 MiB (   512 cells,  10 layers,  1/1 seqs), K (q8_0):    2.66 MiB, V (q8_0):    2.66 MiB
+llama_kv_cache: n_rot_k = 256, n_embd_head_k_all = 256
+llama_kv_cache: n_rot_v = 64, n_embd_head_k_all = 256
+init_rotation:        CPU rotation buffer size =     2.66 MiB
+llama_memory_recurrent:        CPU RS buffer size =    63.09 MiB
+llama_memory_recurrent: size =   63.09 MiB (     1 cells,  40 layers,  1 seqs  0 rs_seq), R (f32):    2.81 MiB, S (f32):   60.00 MiB, P (f32):    0.28 MiB
+operator(): creating indexer KV cache, size = 512 cells
+llama_kv_cache:        CPU KV buffer size =     1.33 MiB
+llama_kv_cache: size =    1.33 MiB (   512 cells,  10 layers,  1/1 seqs), K (q8_0):    1.33 MiB, V (q8_0):    0.00 MiB
+llama_kv_cache: n_rot_k = 256, n_embd_head_k_all = 256
+llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 0
+init_rotation:        CPU rotation buffer size =     2.50 MiB
+sched_reserve: reserving ...
+resolve_fused_ops: Flash Attention over K/V rows enabled
+resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+resolve_fused_ops: fused DeepSeek V4 HC post enabled
+resolve_fused_ops: resolving fused top-k mask support:
+resolve_fused_ops: fused top-k mask enabled
+resolve_fused_ops: direct depthwise conv enabled
+sched_reserve:        CPU compute buffer size =   148.09 MiB
+sched_reserve: graph: nodes = 5529, splits = 1, input objects = 6, input tensors = 18
+sched_reserve: reserve took 166.20 ms, sched copies = 1
+bmoe: expert cache evicts by decayed frequency (half-life 8 tokens)
+bmoe: dense-weights=anon — 10986 MiB in 1 tensor(s) exceeds the 2512 MiB available: left mmap'd with random-access advice, outside the warm sweep and the residency sensor
+bmoe: row-stream — 272 MiB in 1 row-gathered table(s) served from flash, 16 MiB window
+bmoe: dense-weights=anon — 272 MiB of row-gathered table(s) left out of the resident set
+bmoe: dense-mali — 272 MiB in 1 dense Q4_0 tensor(s) offloaded to Mali-G71 OpenCL (arm_dot_acc)
+bmoe: dense-repack — 995 MiB in 474 dense tensors repacked to ARMv8.0 4x8 NEON
+bmoe: dense-weights=anon — 1002 MiB in 759 anon buffers
+bmoe: dense-weights=anon — dropped 1272 MiB of now-unused mmap pages
+bmoe: expert pages: 7055 MiB of the model's mapping handed back
+bmoe: expert streaming ON  n_expert=256 o_direct=1 io_threads=4 cache=800 MiB shards=2
+bmoe: page cache: the model files' read-ahead handed back (2 file(s))
+bmoe: memory: phase=session-ready process_footprint_mib=-1.000 process_headroom_mib=-1.000 rss_mib=1494.793 compressed_or_swap_mib=0.000 system_available_mib=1227.348
+
+
+Let $x$ be the cost of the ball.
+Since the bat costs $1.00 more than the ball, the cost of the bat is $x + 1.00$.
+
+The total cost of both items is $1.10, so we can set up the following equation
+
+generation: 64 tokens, 0.508 s/token (1.968 tok/s)
+compute: 93.6% CPU occupancy (3.8060 cpu-s/token over 8 threads), 10.86 major faults/token
+prefill: 39 tokens, 10.931 s (3.6 tok/s) | model load 15.432 s | TTFT 26.363 s
+mode: expert streaming, cache 800 MiB, dense anon, overlap
+moe-stream: read 4963.2 MiB (77.55 MiB/token), decode 0.508 s/token (compute 0.420 + cache mgmt 0.033 + flash I/O 0.405 s/token, 192 MiB/s)
+moe-cache: 57.2% hit, resident 799.7 MiB
+moe-cache: 8920 evictions, 5393 re-reads (84.3/token) — bytes the cache had already paid for once
+moe-rows: 273 MiB of row-gathered table(s) off the resident set, 0.7 MiB resident, 206 rows gathered, 42 reads (0.8 MiB)
+moe-overlap: stall 0.055 s/token (flash reads overlapped with FFN compute)
+BATT_TEMP_TENTHS_C_AFTER: 310
+MEMINFO_AFTER:
+MemTotal:        3768036 kB
+MemAvailable:    2700140 kB
+SwapTotal:       2097148 kB
+SwapFree:        1620008 kB
+
