@@ -3,38 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Running a 56B-Parameter Qwen4 MoE on a 2017 Galaxy S8 (4 GB RAM, No Root)</title>
-  <meta name="description" content="How we ran Alibaba's Qwen4-35B-A3B (35B MoE + 20B engram, 21 GB on disk) 100% locally in Airplane Mode on a stock non-root 2017 Samsung Galaxy S8 at up to 3.87 tok/s with 0 MiB swap.">
+  <title>Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8</title>
+  <meta name="description" content="How we ran Alibaba's Qwen4-35B-A3B (35B MoE + 20B engram, 21 GB on disk) offline in Airplane Mode on a stock non-root 2017 Samsung Galaxy S8 at up to 3.87 tok/s with 0 MiB swap.">
   <meta name="author" content="Muhammad Saim">
   <meta name="robots" content="index, follow">
-  <meta name="theme-color" content="#0c0d0f">
+  <meta name="theme-color" content="#141415">
   <link rel="canonical" href="https://saim-x.github.io/qwen4-35b-a3b-s8/blog/">
 
   <!-- Open Graph / Social Preview -->
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Running a 56B-Parameter Qwen4 MoE on a 2017 Galaxy S8 (4 GB RAM, No Root)">
+  <meta property="og:url" content="https://saim-x.github.io/qwen4-35b-a3b-s8/blog/">
+  <meta property="og:title" content="Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8">
   <meta property="og:description" content="56.4B parameters, 21 GB on disk, 3.87 tok/s, 0 MiB swap, Airplane Mode. Custom ARMv8.0 4x8 NEON, Mali-G71 OpenCL arm_dot_acc, and O_DIRECT flash streaming on a 2017 phone.">
-  <meta property="og:image" content="https://raw.githubusercontent.com/saim-x/qwen4-35b-a3b-s8/master/assets/og-card.png">
+  <meta property="og:image" content="https://saim-x.github.io/qwen4-35b-a3b-s8/assets/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="article:author" content="Muhammad Saim">
   <meta property="article:published_time" content="2026-12-16T00:00:00Z">
-  <meta property="article:tag" content="LLM">
   <meta property="article:tag" content="Qwen4">
   <meta property="article:tag" content="Mixture of Experts">
   <meta property="article:tag" content="Edge AI">
   <meta property="article:tag" content="OpenCL">
+  <meta property="article:tag" content="Exynos 8895">
 
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Running a 56B-Parameter Qwen4 MoE on a 2017 Galaxy S8 (4 GB RAM, No Root)">
+  <meta name="twitter:title" content="Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8">
   <meta name="twitter:description" content="3.87 tok/s, 5.88 MiB/tok flash read, 17.41 GiB/s Mali-G71 OpenCL, 0 MiB swap. Real measurements, real recordings, and every dead end we hit.">
-  <meta name="twitter:image" content="https://raw.githubusercontent.com/saim-x/qwen4-35b-a3b-s8/master/assets/og-card.png">
+  <meta name="twitter:image" content="https://saim-x.github.io/qwen4-35b-a3b-s8/assets/og-card.png">
 
-  <!-- Google Fonts + local fallback -->
+  <!-- Typography: Instrument Sans + DM Sans + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
 
   <!-- Structured Data for Google Search -->
@@ -42,8 +43,8 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Running a 56B-Parameter Qwen4 MoE on a 2017 Galaxy S8 (4 GB RAM, No Root)",
-    "description": "Engineering deep dive into running Alibaba's Qwen4-35B-A3B (35B MoE + 20B engram table) offline on a stock 2017 Samsung Galaxy S8 (Exynos 8895, Mali-G71, 4 GB RAM) at up to 3.87 tok/s.",
+    "headline": "Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8",
+    "description": "Engineering write-up on running Alibaba's Qwen4-35B-A3B (35B MoE + 20B engram table) offline on a stock 2017 Samsung Galaxy S8 (Exynos 8895, Mali-G71, 4 GB RAM) at up to 3.87 tok/s.",
     "author": {
       "@type": "Person",
       "name": "Muhammad Saim",
@@ -51,7 +52,8 @@
     },
     "datePublished": "2026-12-16",
     "dateModified": "2026-12-16",
-    "image": "https://raw.githubusercontent.com/saim-x/qwen4-35b-a3b-s8/master/assets/og-card.png",
+    "image": "https://saim-x.github.io/qwen4-35b-a3b-s8/assets/og-card.png",
+    "url": "https://saim-x.github.io/qwen4-35b-a3b-s8/blog/",
     "codeRepository": "https://github.com/saim-x/qwen4-35b-a3b-s8",
     "keywords": "Qwen4-35B-A3B, Galaxy S8, Exynos 8895, Mali-G71 OpenCL, ARMv8.0 NEON, MoE flash streaming, edge LLM inference, llama.cpp, BigMoeOnEdge"
   }
@@ -72,51 +74,53 @@
     }
 
     :root {
-      --bg-outer: #0c0d0f;
-      --bg-surface: #131417;
-      --bg-card: #18191d;
-      --bg-code: #101114;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --text: #ececf0;
-      --text-muted: #9b9ca6;
-      --text-dim: #71717a;
-      --emerald: #4cb26d;
-      --emerald-soft: #7ee29f;
-      --emerald-bg: rgba(76, 178, 109, 0.13);
-      --emerald-border: rgba(76, 178, 109, 0.28);
-      --blue: #7ab3ff;
-      --amber: #f3bd5b;
+      --bg-bar: rgba(15, 15, 16, 0.88);
+      --bg-page: #141415;
+      --bg-card: #19191b;
+      --bg-raised: #232325;
+      --bg-code: #0f0f10;
+      --border: rgba(237, 237, 237, 0.08);
+      --border-strong: rgba(237, 237, 237, 0.14);
+      --text-primary: #ededed;
+      --text-secondary: #a1a1a6;
+      --text-muted: #85858b;
+      --accent: #4cb26d;
+      --accent-hover: #58c07a;
+      --accent-text: #6ee798;
+      --accent-ink: #08140c;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --display: 'Instrument Sans', 'DM Sans', sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background: var(--bg-outer);
-      color: var(--text);
+      background: var(--bg-page);
+      color: var(--text-primary);
       font-family: var(--sans);
-      font-size: 16.5px;
-      line-height: 1.72;
+      font-size: 16px;
+      line-height: 1.7;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Frosted Topbar */
+    /* Quiet Navigation Bar */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(12, 13, 15, 0.80);
-      backdrop-filter: blur(20px) saturate(140%);
+      background: var(--bg-bar);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
     }
     .topbar-inner {
-      max-width: 960px;
+      max-width: 880px;
       margin: 0 auto;
-      padding: 12px 24px;
+      height: 56px;
+      padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -126,185 +130,273 @@
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      color: var(--text);
+      color: var(--text-primary);
       text-decoration: none;
       font-family: var(--display);
-      font-weight: 600;
+      font-weight: 500;
       font-size: 15px;
-      letter-spacing: -0.01em;
     }
-    .brand img { width: 22px; height: 22px; display: block; }
+    .brand img {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      display: block;
+    }
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 20px;
     }
-    .nav-pill {
+    .nav-link {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 140ms var(--ease);
+    }
+    .nav-link:hover { color: var(--text-primary); }
+    .nav-cta {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 13px;
-      border-radius: 999px;
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: var(--display);
       font-size: 13px;
-      font-weight: 500;
-      text-decoration: none;
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-strong);
-      transition: background 120ms ease;
-    }
-    .nav-pill:hover { background: rgba(255, 255, 255, 0.11); }
-    .nav-pill.primary {
-      background: var(--emerald);
-      border-color: var(--emerald);
-      color: #08140c;
       font-weight: 600;
+      text-decoration: none;
+      transition: background-color 140ms var(--ease), transform 140ms var(--ease);
     }
-    .nav-pill.primary:hover { background: #59c07b; }
+    .nav-cta:hover { background: var(--accent-hover); }
+    .nav-cta:active { transform: scale(0.97); }
 
-    /* Article Container */
+    /* Main Editorial Column */
     .page {
-      max-width: 920px;
-      margin: 32px auto 80px;
-      padding: 0 20px;
-    }
-    .article-shell {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: clamp(28px, 5vw, 56px);
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 64px 24px 96px;
     }
 
-    .eyebrow {
-      display: inline-flex;
+    .kicker {
+      display: flex;
       align-items: center;
       gap: 8px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: var(--emerald-bg);
-      border: 1px solid var(--emerald-border);
-      color: var(--emerald-soft);
+      flex-wrap: wrap;
+      font-family: var(--mono);
       font-size: 12.5px;
-      font-weight: 500;
-      margin-bottom: 18px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
     }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); }
+    .sig-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .kicker a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    .kicker a:hover { color: var(--text-primary); }
 
     h1 {
       font-family: var(--display);
-      font-size: clamp(30px, 4.4vw, 44px);
-      line-height: 1.12;
-      font-weight: 600;
+      font-size: clamp(32px, 4.8vw, 48px);
+      line-height: 1.08;
+      font-weight: 500;
       letter-spacing: -0.025em;
-      margin: 0 0 16px;
-      color: #fafafa;
+      margin: 0 0 20px;
+      color: var(--text-primary);
+      max-width: 22ch;
     }
-    .byline {
-      color: var(--text-muted);
-      font-size: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      padding-bottom: 24px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 28px;
-    }
-    .byline a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border-strong); }
 
-    /* Key Stats Strip */
-    .kpi-grid {
+    .lead {
+      font-size: 18px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      margin: 0 0 36px;
+      max-width: 64ch;
+    }
+
+    /* Hairline-Divided 4-Metric Strip (No Box Soup) */
+    .kpi-strip {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin: 24px 0 32px;
+      gap: 24px;
+      padding: 20px 0;
+      margin: 0 0 40px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
     }
-    .kpi {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px 16px;
-      min-width: 0;
-    }
+    .kpi { min-width: 0; }
     .kpi-val {
       font-family: var(--display);
-      font-size: 24px;
-      font-weight: 600;
+      font-size: 28px;
+      line-height: 1.1;
+      font-weight: 500;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
-      color: #fafafa;
+      color: var(--text-primary);
     }
-    .kpi-val.accent { color: var(--emerald-soft); }
-    .kpi-lbl { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .kpi-val.accent { color: var(--accent-text); }
+    .kpi-lbl {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
 
     h2 {
       font-family: var(--display);
       font-size: 24px;
-      line-height: 1.25;
-      font-weight: 600;
+      line-height: 1.2;
+      font-weight: 500;
       letter-spacing: -0.02em;
-      margin: 44px 0 14px;
-      padding-top: 24px;
+      margin: 56px 0 16px;
+      padding-top: 28px;
       border-top: 1px solid var(--border);
-      color: #fafafa;
+      color: var(--text-primary);
     }
     h3 {
       font-family: var(--display);
-      font-size: 18px;
-      font-weight: 600;
-      margin: 26px 0 8px;
-      color: #f4f4f5;
+      font-size: 17px;
+      line-height: 1.3;
+      font-weight: 500;
+      margin: 28px 0 8px;
+      color: var(--text-primary);
     }
-    p { margin: 0 0 16px; color: #dcdce2; }
-    strong { color: #fafafa; font-weight: 600; }
-    a { color: var(--emerald-soft); text-decoration: none; }
+    p {
+      margin: 0 0 16px;
+      color: var(--text-secondary);
+      max-width: 72ch;
+    }
+    strong { color: var(--text-primary); font-weight: 500; }
+    a { color: var(--accent-text); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    ul, ol { margin: 0 0 18px; padding-left: 22px; color: #dcdce2; }
+    ul, ol {
+      margin: 0 0 20px;
+      padding-left: 20px;
+      color: var(--text-secondary);
+      max-width: 72ch;
+    }
     li { margin-bottom: 8px; }
 
     code {
       font-family: var(--mono);
       font-size: 0.86em;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      padding: 1px 6px;
-      border-radius: 5px;
-      color: #e4e4e7;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--text-primary);
       overflow-wrap: anywhere;
     }
     pre {
       background: var(--bg-code);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px 18px;
+      padding: 16px 20px;
       overflow-x: auto;
-      margin: 18px 0 24px;
+      margin: 20px 0 24px;
       font-family: var(--mono);
       font-size: 13.5px;
-      line-height: 1.6;
-      color: #e4e4e7;
+      line-height: 1.65;
+      color: var(--text-primary);
     }
     pre code { background: none; border: 0; padding: 0; font-size: inherit; }
 
-    figure { margin: 26px 0; }
+    /* Visuals & Diagrams */
+    figure { margin: 28px 0 32px; }
     figure img {
       width: 100%;
       height: auto;
-      border-radius: 14px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       display: block;
     }
-    figcaption {
+
+    /* Demo Videos Split */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 276px 1fr;
+      gap: 20px;
+      align-items: start;
+      margin: 24px 0 32px;
+    }
+    .demo-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+    .media-frame {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-width: 0;
+    }
+    .media-frame video {
+      width: 100%;
+      border-radius: 8px;
+      background: #0b0b0c;
+      display: block;
+    }
+    .media-meta {
+      margin-top: 12px;
       font-size: 13px;
+      line-height: 1.5;
       color: var(--text-muted);
-      margin-top: 10px;
-      text-align: center;
+    }
+    .media-meta strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .spec-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+    .spec-head {
+      font-family: var(--display);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(237, 237, 237, 0.05);
+      font-size: 13px;
+    }
+    .spec-row:first-child { padding-top: 0; border-top: 0; }
+    .spec-k { color: var(--text-muted); white-space: nowrap; }
+    .spec-v {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text-primary);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Tables */
     .table-wrap {
       overflow-x: auto;
-      margin: 20px 0 26px;
+      margin: 20px 0 28px;
       border: 1px solid var(--border);
       border-radius: 12px;
       background: var(--bg-card);
@@ -317,37 +409,39 @@
     }
     th {
       text-align: left;
-      font-weight: 500;
+      font-weight: 400;
       color: var(--text-muted);
-      padding: 11px 14px;
+      padding: 12px 16px;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
     td {
-      padding: 11px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      color: #e4e4e7;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(237, 237, 237, 0.05);
+      color: var(--text-secondary);
       vertical-align: top;
     }
     tr:last-child td { border-bottom: 0; }
-    td.num, th.num { text-align: right; white-space: nowrap; }
-    tr.highlight td { background: rgba(76, 178, 109, 0.06); }
-    .tag-pass {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    tr.lead td { background: rgba(237, 237, 237, 0.025); color: var(--text-primary); }
+    .pass {
+      font-family: var(--mono);
       font-size: 12px;
-      background: var(--emerald-bg);
-      color: var(--emerald-soft);
-      border: 1px solid var(--emerald-border);
+      color: var(--accent-text);
+      white-space: nowrap;
     }
 
-    /* Speed Progression Chart */
+    /* Single-Accent Progression Chart */
     .chart-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px 22px;
+      border-radius: 12px;
+      padding: 20px 24px;
       margin: 24px 0 28px;
     }
     .chart-head {
@@ -355,132 +449,93 @@
       justify-content: space-between;
       align-items: baseline;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 20px;
       flex-wrap: wrap;
     }
-    .chart-title { font-family: var(--display); font-weight: 600; font-size: 15.5px; color: #fafafa; }
-    .chart-sub { font-size: 12.5px; color: var(--text-muted); }
+    .chart-title {
+      font-family: var(--display);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    .chart-sub {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
     .bar-row {
       display: grid;
-      grid-template-columns: 230px 1fr 90px;
+      grid-template-columns: 240px 1fr 84px;
       align-items: center;
-      gap: 14px;
-      margin-bottom: 11px;
+      gap: 16px;
+      margin-bottom: 12px;
       font-size: 13px;
     }
     .bar-row:last-child { margin-bottom: 0; }
-    .bar-lbl { color: #d4d4d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-lbl {
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bar-row.is-peak .bar-lbl { color: var(--text-primary); font-weight: 500; }
     .bar-track {
-      height: 12px;
-      border-radius: 999px;
-      background: #25262b;
+      height: 10px;
+      border-radius: 4px;
+      background: var(--bg-raised);
       overflow: hidden;
     }
-    .bar-fill { height: 100%; border-radius: 999px; background: #52525b; }
-    .bar-fill.v2 { background: #7ab3ff; }
-    .bar-fill.v3q { background: #4cb26d; }
-    .bar-fill.v3t { background: #6be092; }
+    .bar-fill { height: 100%; border-radius: 4px; background: #52525b; }
+    .bar-fill.peak { background: var(--accent); }
     .bar-val {
       text-align: right;
       font-family: var(--mono);
       font-size: 12.5px;
       font-variant-numeric: tabular-nums;
-      color: #f4f4f5;
+      color: var(--text-secondary);
     }
+    .bar-row.is-peak .bar-val { color: var(--accent-text); font-weight: 500; }
 
-    /* Demo Videos Grid */
-    .demo-grid {
-      display: grid;
-      grid-template-columns: 290px 1fr;
-      gap: 20px;
-      align-items: start;
-      margin: 24px 0 28px;
-    }
-    .demo-col {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      min-width: 0;
-    }
-    .video-card {
+    /* Restrained Note Block */
+    .note {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      min-width: 0;
-    }
-    .video-card video {
-      width: 100%;
-      border-radius: 10px;
-      background: #090a0c;
-      display: block;
-    }
-    .demo-facts {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px 18px;
-      font-size: 13.5px;
-      color: var(--text-muted);
-    }
-    .demo-facts-title {
-      font-family: var(--display);
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-      margin-bottom: 10px;
-    }
-    .demo-facts ul {
-      margin: 0;
-      padding-left: 18px;
-    }
-    .demo-facts li {
-      margin-bottom: 6px;
-      line-height: 1.5;
-    }
-    .demo-facts li:last-child { margin-bottom: 0; }
-    .video-caption {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-top: 10px;
-      line-height: 1.5;
-    }
-    .video-caption strong { color: var(--text); }
-
-    .callout {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--amber);
-      border-radius: 10px;
-      padding: 14px 18px;
-      margin: 20px 0;
+      border-left: 2px solid var(--text-muted);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 24px 0;
       font-size: 14.5px;
-      color: #d4d4d8;
+      color: var(--text-secondary);
+      max-width: 72ch;
     }
 
     footer {
-      max-width: 920px;
-      margin: 24px auto 0;
-      padding: 0 20px;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+      border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
       font-size: 13px;
-      color: var(--text-dim);
+      color: var(--text-muted);
     }
-    footer a { color: var(--text-muted); }
+    footer a { color: var(--text-secondary); }
+    footer a:hover { color: var(--text-primary); }
 
-    @media (max-width: 780px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 760px) {
+      .page { padding: 40px 20px 72px; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
       .demo-grid { grid-template-columns: 1fr; }
-      .bar-row { grid-template-columns: 1fr 74px; gap: 6px; }
+      .bar-row { grid-template-columns: 1fr 76px; gap: 6px; }
       .bar-lbl { grid-column: 1 / -1; }
+      .nav-links { gap: 14px; }
     }
-    @media (max-width: 560px) {
-      .topbar-inner { padding: 10px 14px; }
-      .page { margin: 18px auto 56px; padding: 0 12px; }
-      .article-shell { padding: 24px 18px; border-radius: 16px; }
+    @media (max-width: 540px) {
+      .topbar-inner { padding: 0 16px; }
+      .nav-link.hide-sm { display: none; }
+      .page { padding: 32px 16px 64px; }
     }
   </style>
 </head>
@@ -488,41 +543,36 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="https://github.com/saim-x/qwen4-35b-a3b-s8">
-        <img src="../assets/icon.svg" alt="">
+        <img src="../assets/icon.svg" alt="Q4">
         <span>Qwen4 · Galaxy S8</span>
       </a>
-      <nav class="nav-links">
-        <a class="nav-pill" href="#demos">Recordings</a>
-        <a class="nav-pill" href="#benchmarks">Benchmarks</a>
-        <a class="nav-pill" href="https://huggingface.co/saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF">Hugging Face</a>
-        <a class="nav-pill primary" href="https://github.com/saim-x/qwen4-35b-a3b-s8">GitHub Repo</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="nav-link hide-sm" href="#demos">Recordings</a>
+        <a class="nav-link hide-sm" href="#benchmarks">Benchmarks</a>
+        <a class="nav-link" href="https://huggingface.co/saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF">Hugging Face</a>
+        <a class="nav-cta" href="https://github.com/saim-x/qwen4-35b-a3b-s8">GitHub</a>
       </nav>
     </div>
   </header>
 
   <main class="page">
-    <article class="article-shell">
-      <div class="eyebrow"><span class="dot"></span>Systems Engineering · Edge LLM Inference</div>
-      <h1>Running a 56B-Parameter Qwen4 MoE on a 2017 Galaxy S8 (4 GB RAM, No Root)</h1>
-      <div class="byline">
+    <article>
+      <div class="kicker">
+        <span class="sig-dot" aria-hidden="true"></span>
         <span>By <a href="https://github.com/saim-x">Muhammad Saim</a></span>
         <span>·</span>
         <time datetime="2026-12-16">December 16, 2026</time>
         <span>·</span>
-        <span>Device: Retail SM-G950F (Exynos 8895, Mali-G71, Stock Android 9)</span>
+        <span>Retail SM-G950F (Exynos 8895, Stock Android 9)</span>
       </div>
 
-      <p>
-        A 2017 Samsung Galaxy S8 (<code>SM-G950F</code>) has <strong>3.59 GiB</strong> of usable RAM, a 10 nm Exynos 8895 CPU with no ARMv8.2 <code>dotprod</code> or <code>fp16</code> instructions, a Linux 4.4.111 kernel that predates <code>io_uring</code>, and a Mali-G71 GPU whose stock OpenCL driver lacks subgroups. Android 9 takes roughly 1.2 GiB of that RAM before you even open a terminal.
-      </p>
-      <p>
-        Alibaba's <strong>Qwen4-35B-A3B</strong> (<code>qwen4exp</code>) is a 35-billion-parameter Mixture-of-Experts model paired with a 20-billion-parameter per-layer n-gram engram table — <strong>56.38 billion parameters total</strong>, taking <strong>21.0 GB</strong> on disk even after 1.5-bit expert quantization (<code>UD-IQ1_S</code>).
-      </p>
-      <p>
-        Over a few days of profiling, custom ARMv8.0-A NEON and Mali OpenCL kernel work, and honest dead ends on a spare unrooted S8, we got it running <strong>100% locally in Airplane Mode</strong> at up to <strong>3.87 tokens/sec</strong> (<code>3.44 tok/s</code> in 6-expert Quality mode) with <strong>0 MiB swap</strong>, cutting UFS flash traffic <code>28×</code> and packaging a <code>16.5 KB</code> native Android app with live hardware telemetry.
+      <h1>Running a 56B-parameter Qwen4 MoE on a 2017 Galaxy S8</h1>
+
+      <p class="lead">
+        A 2017 Samsung Galaxy S8 has 3.59 GiB of usable RAM, an ARMv8.0-A Exynos 8895 with no dotprod or fp16 instructions, Linux 4.4 without io_uring, and a Mali-G71 GPU with no OpenCL subgroups. We got Alibaba's 21 GB Qwen4-35B-A3B running offline in Airplane Mode at up to 3.87 tok/s with 0 MiB swap.
       </p>
 
-      <div class="kpi-grid">
+      <div class="kpi-strip">
         <div class="kpi">
           <div class="kpi-val accent">3.87 tok/s</div>
           <div class="kpi-lbl">Peak decode (3.68× v1.0)</div>
@@ -541,44 +591,53 @@
         </div>
       </div>
 
-      <h2 id="demos">1. Real-Time Recordings (1.0× Speed, Uncut)</h2>
       <p>
-        Both clips below were captured directly from the Galaxy S8 at 1.0× real time — no speedups, no edits, and Airplane Mode on. On the left is the native <code>Qwen4 S8</code> Android app solving the classic <code>$1.10</code> bat-and-ball algebra trap (<code>$0.05</code>) while opening the live hardware X-Ray panel mid-stream; on the right is a 32-second headless <code>adb shell</code> CLI capture showing <code>83.9%</code> expert cache hit rate and <code>1.14 GiB</code> RAM still free.
+        Alibaba's <strong>Qwen4-35B-A3B</strong> (<code>qwen4exp</code>) pairs a 35-billion-parameter Mixture-of-Experts backbone with a 20-billion-parameter per-layer n-gram engram table — <strong>56.38 billion parameters total</strong>, taking <strong>21.0 GB</strong> on disk in 1.5-bit expert quantization (<code>UD-IQ1_S</code>). Android 9 takes about 1.2 GiB of the S8's 3.59 GiB RAM before you open a shell.
+      </p>
+      <p>
+        Across several days of silicon profiling, custom ARMv8.0-A NEON and Mali OpenCL kernel work, and honest dead ends on a spare unrooted phone, we moved decode from <code>1.052 tok/s</code> to <strong><code>3.874 tok/s</code></strong> (<code>3.441 tok/s</code> in 6-expert Quality mode), cut UFS flash traffic <code>28×</code>, and packaged a <code>16.5 KB</code> native Android app with live hardware telemetry.
+      </p>
+
+      <h2 id="demos">1. Real-time recordings (1.0× speed, uncut)</h2>
+      <p>
+        Both recordings below come directly off the retail Galaxy S8 at 1.0× real time with Airplane Mode on. On the left is the native <code>Qwen4 S8</code> app solving the <code>$1.10</code> bat-and-ball algebra problem (<code>$0.05</code>) while opening the hardware telemetry drawer mid-stream; on the right is a 32-second headless <code>adb shell</code> CLI capture showing <code>83.9%</code> expert cache hits and <code>1.14 GiB</code> RAM still free.
       </p>
 
       <div class="demo-grid">
-        <div class="video-card">
+        <div class="media-frame">
           <video controls playsinline preload="metadata" poster="../assets/demo-s8-app-xray.png">
             <source src="../assets/demo-s8-app.mp4" type="video/mp4">
           </video>
-          <div class="video-caption">
-            <strong>Native Android App (88s, Airplane Mode):</strong> Live sparkline, Exynos clocks, <code>6.8 MiB/tok</code> flash reads, <code>92%</code> compute overlap, and exact <code>$0.05</code> answer.
+          <div class="media-meta">
+            <strong>Native Android app (uncut, Airplane Mode)</strong> — live speed sparkline, Exynos clocks, compute-to-flash overlap, and exact <code>$0.05</code> algebra output
           </div>
         </div>
+
         <div class="demo-col">
-          <div class="video-card">
+          <div class="media-frame">
             <video controls playsinline preload="metadata" poster="../assets/og-card.png">
               <source src="../assets/demo-s8-cli.mp4" type="video/mp4">
             </video>
-            <div class="video-caption">
-              <strong>Headless CLI Capture (32s, 1.0× real time):</strong> <code>BMOE_MALI=1</code>, <code>995 MiB</code> repacked ARMv8.0 <code>4×8</code> NEON + <code>272 MiB</code> Mali-G71 OpenCL, <code>83.9%</code> cache hit, <code>6.76 MiB/tok</code> flash read, <code>0.000 MiB</code> swap.
+            <div class="media-meta">
+              <strong>Headless CLI capture (32s, 1.0× real time)</strong> — <code>BMOE_MALI=1</code>, <code>995 MiB</code> repacked NEON + <code>272 MiB</code> Mali-G71 OpenCL, <code>83.9%</code> cache hit, <code>6.76 MiB/tok</code> read
             </div>
           </div>
-          <div class="demo-facts">
-            <div class="demo-facts-title">Recording Conditions (Zero Edits)</div>
-            <ul>
-              <li><strong>Network:</strong> Airplane Mode ON (Wi-Fi &amp; cellular disabled; 100% on-device <code>127.0.0.1</code>).</li>
-              <li><strong>Firmware:</strong> Official signed Android 9 (<code>G950FXXUCDZEE</code>), non-root retail <code>SM-G950F</code>.</li>
-              <li><strong>Memory:</strong> <code>0.000 MiB</code> zRAM swap throughout the entire generation.</li>
-              <li><strong>Reasoning check:</strong> Solves the <code>$1.10</code> bat-and-ball trap cleanly (<code>$0.05</code>) with explicit algebra.</li>
-            </ul>
+
+          <div class="spec-box">
+            <div class="spec-head">Capture environment</div>
+            <div class="spec-list">
+              <div class="spec-row"><span class="spec-k">Network</span><span class="spec-v">Airplane Mode (127.0.0.1)</span></div>
+              <div class="spec-row"><span class="spec-k">Firmware</span><span class="spec-v">Official Android 9 · Non-root</span></div>
+              <div class="spec-row"><span class="spec-k">zRAM swap</span><span class="spec-v">0.000 MiB</span></div>
+              <div class="spec-row"><span class="spec-k">Bat &amp; ball check</span><span class="spec-v">Pass ($0.05)</span></div>
+            </div>
           </div>
         </div>
       </div>
 
-      <h2>2. Know the Silicon Before Touching Model Code</h2>
+      <h2>2. Hardware ceilings measured before writing code</h2>
       <p>
-        Before writing any kernel code, we measured the Galaxy S8's real hardware ceilings over ADB:
+        Before modifying model or kernel code, we measured the Galaxy S8's actual subsystem limits over ADB:
       </p>
 
       <div class="table-wrap">
@@ -586,8 +645,8 @@
           <thead>
             <tr>
               <th>Subsystem</th>
-              <th>Measured on Retail SM-G950F</th>
-              <th>Engineering Implication</th>
+              <th>Measured on retail SM-G950F</th>
+              <th>Engineering implication</th>
             </tr>
           </thead>
           <tbody>
@@ -597,7 +656,7 @@
               <td>ARMv8.0-A only — no <code>dotprod</code>, <code>fp16</code>, or <code>i8mm</code></td>
             </tr>
             <tr>
-              <td><strong>LPDDR4X Bandwidth</strong></td>
+              <td><strong>LPDDR4X bandwidth</strong></td>
               <td><code>10.5 GiB/s</code> max on 4× M2 (<code>10.1 GiB/s</code> 1T peak)</td>
               <td>Hard physical floor for dense weight reads</td>
             </tr>
@@ -607,84 +666,83 @@
               <td>Has <code>arm_dot_acc</code> int8 dot products; no <code>cl_khr_subgroups</code></td>
             </tr>
             <tr>
-              <td><strong>UFS 2.1 Storage</strong></td>
-              <td><code>813 MiB/s</code> idle (<code>O_DIRECT</code>, 4 lanes, 600 KiB scatter=3); <code>596–665 MiB/s</code> under load</td>
-              <td>Fast enough to stream routed experts live if we avoid swap</td>
+              <td><strong>UFS 2.1 storage</strong></td>
+              <td><code>813 MiB/s</code> idle (<code>O_DIRECT</code>, 4 lanes); <code>596–665 MiB/s</code> under load</td>
+              <td>Fast enough to stream routed experts live if swap stays at zero</td>
             </tr>
             <tr>
               <td><strong>Usable RAM</strong></td>
-              <td><code>3.59 GiB</code> total; <code>2.3–2.5 GiB</code> available after trimming background apps</td>
-              <td>Hard budget before Android <code>kswapd</code> / <code>lmkd</code> steps in</td>
+              <td><code>3.59 GiB</code> total; <code>2.3–2.5 GiB</code> free after trimming background apps</td>
+              <td>Strict ceiling before Android <code>kswapd</code> and <code>lmkd</code> intervene</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h2>3. How 21 GB Fits Inside 3.59 GiB Without Swap</h2>
+      <h2>3. Fitting 21 GB inside 3.59 GiB with zero swap</h2>
       <p>
-        You cannot keep 21 GB of weights in 3.59 GiB of RAM, so we split Qwen4-35B-A3B by access frequency:
+        Rather than forcing 21 GB into RAM, we split Qwen4-35B-A3B by access frequency across flash, physical RAM, CPU cores, and GPU:
       </p>
 
       <figure>
-        <img src="../assets/architecture.png" alt="4 GB RAM memory map and hybrid Exynos 8895 + Mali-G71 compute architecture">
-        <figcaption>Memory residency and compute placement across UFS 2.1 flash, 3.59 GiB RAM, Exynos M2/A53 CPU cores, and Mali-G71 MP20.</figcaption>
+        <img src="../assets/architecture.png" alt="Memory residency and hybrid Exynos 8895 plus Mali-G71 compute architecture for Qwen4-35B-A3B on Galaxy S8">
       </figure>
 
       <ol>
-        <li><strong>Per-layer 3-gram engram (<code>10.99 GiB</code>, <code>IQ4_NL</code>):</strong> Left <code>mmap</code>'d with <code>MADV_RANDOM</code>. Only ~10–18 sparse page faults fire per token (~15–30 MiB resident).</li>
-        <li><strong>256 routed experts × 40 layers (<code>7.85 GiB</code>, <code>IQ1_S</code>/<code>IQ2_XXS</code>):</strong> Handed back to the OS and streamed on demand via <code>O_DIRECT</code> in <code>BigMoeOnEdge</code>.</li>
+        <li><strong>Per-layer 3-gram engram (<code>10.99 GiB</code>, <code>IQ4_NL</code>):</strong> Kept <code>mmap</code>'d with <code>MADV_RANDOM</code>. Only 10–18 sparse page faults fire per token (~15–30 MiB resident).</li>
+        <li><strong>256 routed experts × 40 layers (<code>7.85 GiB</code>, <code>IQ1_S</code>/<code>IQ2_XXS</code>):</strong> Released back to the OS and streamed on demand via <code>O_DIRECT</code> inside <code>BigMoeOnEdge</code>.</li>
         <li><strong>Token embeddings (<code>273 MiB</code>, <code>IQ4_NL</code>):</strong> <code>--row-stream</code> reads single token rows straight from flash (<code>&lt; 1.1 MiB</code> resident).</li>
-        <li><strong>Dense skeleton (<code>1.54 GiB</code> → <code>1.27 GiB</code> in <code>S8-Turbo</code>):</strong> Attention, 30 DeltaNet layers, routers, hyper-connections, shared experts, and <code>output.weight</code> stay in RAM. Disabling default context checkpoints (<code>--ctx-checkpoints 0</code>) also saved <code>505 MiB</code> of recurrent state RAM.</li>
+        <li><strong>Dense skeleton (<code>1.54 GiB</code> down to <code>1.27 GiB</code> in <code>S8-Turbo</code>):</strong> Attention, 30 DeltaNet layers, routers, hyper-connections, shared experts, and <code>output.weight</code> stay resident. Setting <code>--ctx-checkpoints 0</code> saved another <code>505 MiB</code> of recurrent state RAM.</li>
       </ol>
 
       <p>
-        With <code>--cache-mb 0</code>, baseline <code>v1.0</code> hit <strong><code>1.052 tok/s</code></strong> cold (<code>1.197 tok/s</code> warm) with <code>0 MiB</code> swap and <code>224 MiB/tok</code> flash reads overlapped 92–97% behind CPU compute. Adding a <code>400 MiB</code> cache before shrinking dense weights actually crashed speed 7× to <code>0.169 tok/s</code> due to Android reclaim thrashing.
+        With <code>--cache-mb 0</code>, baseline <code>v1.0</code> hit <strong><code>1.052 tok/s</code></strong> cold (<code>1.197 tok/s</code> warm) with <code>0 MiB</code> swap and <code>224 MiB/tok</code> of flash reads overlapped 92–97% behind CPU compute. Adding a <code>400 MiB</code> expert cache before shrinking dense weights crashed speed 7× to <code>0.169 tok/s</code> because Android began thrashing reclaim.
       </p>
 
-      <h2>4. S8-Turbo Conversion &amp; Six Silicon-Level Fixes</h2>
+      <h2>4. S8-Turbo conversion and six silicon-level fixes</h2>
       <p>
-        Per-node <code>--compute-trace</code> profiling showed 91% of decode time went to CPU compute and RAM bandwidth, not flash I/O. First, <code>scripts/make-s8-turbo-gguf.py</code> re-quantized <strong>489 dense matrices</strong> (<code>84 MB</code> F32 routers, <code>71 MB</code> software-emulated BF16 tables, <code>186 MB</code> Q8_0 hyper-connections, <code>274 MB</code> Q5_K/Q4_K matrices) into <code>Q4_0</code> and <code>Q8_0</code> while leaving all <code>7.85 GiB</code> of experts untouched. That cut <code>222 MiB</code> of RAM and moved decode to <code>1.339 tok/s</code> (<code>v2.0</code>).
+        Per-node <code>--compute-trace</code> profiling showed 91% of decode time went to CPU compute and RAM bandwidth, not flash I/O. First, <code>scripts/make-s8-turbo-gguf.py</code> re-quantized <strong>489 dense matrices</strong> (<code>84 MB</code> F32 routers, <code>71 MB</code> software-emulated BF16 tables, <code>186 MB</code> Q8_0 hyper-connections, <code>274 MB</code> Q5_K/Q4_K matrices) into <code>Q4_0</code> and <code>Q8_0</code> while leaving all <code>7.85 GiB</code> of experts untouched. That freed <code>222 MiB</code> of RAM and moved decode to <code>1.339 tok/s</code> (<code>v2.0</code>).
       </p>
       <p>
-        From there, six runtime and kernel changes took decode to <strong><code>3.874 tok/s</code></strong> (<code>v3.0</code>):
-      </p>
-
-      <h3>1. Exynos 8895 Persistent Threadpool &amp; Two-Tier Barrier (1,288× on tiny-moe)</h3>
-      <p>
-        We pinned <code>workers[0..3]</code> to the 4 big Exynos M2 cores (<code>cpu4..7</code>) sorted by <code>cpuinfo_max_freq</code>, pinned <code>io_worker</code> to A53 little cores, added <code>sched_yield()</code> spin backoff after <code>65,536</code> iterations, and split barriers with <code>GGML_CPU_BL_MIN_KB=3072</code> so A53 cores skip ~4,980 small ops per token and only join heavy matmuls and MoE layers.
+        Six runtime and kernel changes then pushed decode to <strong><code>3.874 tok/s</code></strong> (<code>v3.0</code>):
       </p>
 
-      <h3>2. ARMv8.0-A <code>!DOTPROD</code> 4×8 NEON Dense Repacking (99.6% of DRAM Cap)</h3>
+      <h3>1. Exynos 8895 persistent threadpool and two-tier barrier</h3>
       <p>
-        Because Exynos 8895 has no ARMv8.2 <code>sdot</code>, we built an ARMv8.0-A <code>4×8</code> NEON repacker for all 474 resident <code>Q4_0</code>/<code>Q8_0</code> dense tensors (<code>995 MiB</code>) using <code>vmull_s8</code> / <code>vmlal_high_s8</code> / <code>vpaddlq_s16</code> with dynamic <code>nth * 8</code> work-stealing. Microbenchmarking <code>output.weight</code> (<code>272.8 MiB</code>) on 4× M2 hit <strong><code>10.46 GiB/s</code></strong> (<code>26.08 ms</code>) — <strong>99.6%</strong> of the chip's <code>10.5 GiB/s</code> memory ceiling.
+        We pinned <code>workers[0..3]</code> to the 4 big Exynos M2 cores (<code>cpu4..7</code>) sorted by <code>cpuinfo_max_freq</code>, pinned <code>io_worker</code> to A53 little cores, added <code>sched_yield()</code> spin backoff after <code>65,536</code> iterations, and split barriers with <code>GGML_CPU_BL_MIN_KB=3072</code> so A53 cores skip ~4,980 tiny ops per token and only join heavy matmuls and MoE layers.
       </p>
 
-      <h3>3. Custom 2-Row Batched <code>!DOTPROD</code> MoE Kernels</h3>
+      <h3>2. ARMv8.0-A !DOTPROD 4×8 NEON dense repacking (99.6% of DRAM cap)</h3>
+      <p>
+        Because Exynos 8895 lacks ARMv8.2 <code>sdot</code>, we wrote an ARMv8.0-A <code>4×8</code> NEON repacker for all 474 resident <code>Q4_0</code>/<code>Q8_0</code> dense tensors (<code>995 MiB</code>) using <code>vmull_s8</code>, <code>vmlal_high_s8</code>, and <code>vpaddlq_s16</code> with dynamic <code>nth * 8</code> work-stealing. Microbenchmarking <code>output.weight</code> (<code>272.8 MiB</code>) on 4× M2 hit <strong><code>10.46 GiB/s</code></strong> (<code>26.08 ms</code>) — <strong>99.6%</strong> of the chip's <code>10.5 GiB/s</code> memory ceiling.
+      </p>
+
+      <h3>3. Two-row batched !DOTPROD MoE kernels</h3>
       <p>
         We rewrote the <code>!DOTPROD</code> NEON inner loops for <code>IQ1_S</code>, <code>IQ1_M</code>, <code>IQ2_XXS</code>, <code>IQ2_XS</code>, <code>Q2_K</code>, and <code>Q3_K</code> to stay inside NEON vector accumulators, plus 2-row batched <code>IQ1_S</code>/<code>IQ2_XXS</code> kernels that read each activation vector once per pair of expert rows.
       </p>
 
-      <h3>4. Single-Pass Fused NEON <code>GATED_DELTA_NET</code></h3>
+      <h3>4. Single-pass fused NEON GATED_DELTA_NET</h3>
       <p>
         Across Qwen4's 30 recurrent DeltaNet layers, the stock graph made 5 passes plus <code>memcpy</code> over recurrent state (<code>480 MiB/tok</code>). Fusing it into one NEON pass cut state traffic 4× to <strong><code>120 MiB/tok</code></strong> (<code>18.48 ms</code> cool).
       </p>
 
-      <h3>5. Self-Contained Mali-G71 OpenCL <code>arm_dot_acc</code> Accelerator (17.41 GiB/s)</h3>
+      <h3>5. Zero-dependency Mali-G71 OpenCL arm_dot_acc output head (17.41 GiB/s)</h3>
       <p>
-        Upstream <code>ggml-opencl</code> rejects Mali-G71 (no <code>cl_khr_subgroups</code>, Adreno allowlist, Khronos ICD symbol mismatches). We embedded a zero-build-dependency <code>mali_q4</code> backend directly inside <code>repack.cpp</code> via runtime <code>dlopen("/vendor/lib64/libOpenCL.so")</code>, tiling <code>output.weight</code> (<code>272.8 MiB</code>) into <code>[M/64][K/32][64]</code> SoA buffers in <code>CL_MEM_ALLOC_HOST_PTR</code>. On Mali-G71 MP20, <code>output.weight</code> runs in <strong><code>15.31 ms</code> (<code>17.41 GiB/s</code>)</strong> — <strong>1.70× faster</strong> than 4× repacked Exynos M2 and bit-exact.
+        Upstream <code>ggml-opencl</code> rejects Mali-G71 (no <code>cl_khr_subgroups</code>, Adreno allowlist, Khronos ICD symbol mismatches). We embedded a self-contained <code>mali_q4</code> backend directly inside <code>repack.cpp</code> via runtime <code>dlopen("/vendor/lib64/libOpenCL.so")</code>, tiling <code>output.weight</code> (<code>272.8 MiB</code>) into <code>[M/64][K/32][64]</code> SoA buffers in <code>CL_MEM_ALLOC_HOST_PTR</code>. On Mali-G71 MP20, <code>output.weight</code> runs in <strong><code>15.31 ms</code> (<code>17.41 GiB/s</code>)</strong> — <strong>1.70× faster</strong> than 4× repacked Exynos M2 and bit-exact.
       </p>
 
-      <h3>6. 28× Lower Flash I/O (168 → 5.88 MiB/tok)</h3>
+      <h3>6. 28× lower flash I/O (168 to 5.88 MiB/tok)</h3>
       <p>
-        With <code>S8-Turbo</code> and <code>--row-stream</code> freeing nearly <code>500 MiB</code> of RAM, we finally had headroom for a <code>600–800 MiB</code> hot-expert cache with <code>0 MiB</code> swap. Adding <code>--expert-substitute 0.15</code> raised cache hit rates to <strong><code>74–88%</code></strong> and cut UFS reads <code>28×</code> down to <strong><code>5.88 MiB/tok</code></strong>.
+        With <code>S8-Turbo</code> and <code>--row-stream</code> freeing nearly <code>500 MiB</code> of RAM, we had headroom for a <code>600–800 MiB</code> hot-expert cache at <code>0 MiB</code> swap. Adding <code>--expert-substitute 0.15</code> raised cache hit rates to <strong><code>74–88%</code></strong> and dropped UFS reads <code>28×</code> to <strong><code>5.88 MiB/tok</code></strong>.
       </p>
 
-      <h2 id="benchmarks">5. Measured Speed Progression &amp; Perplexity Matrix</h2>
+      <h2 id="benchmarks">5. Measured speed progression and perplexity matrix</h2>
 
       <div class="chart-card">
         <div class="chart-head">
           <div class="chart-title">Decode throughput progression on retail Galaxy S8 (SM-G950F)</div>
-          <div class="chart-sub">Tokens/sec (higher is better) · Stock non-root Android 9 · 0 MiB swap</div>
+          <div class="chart-sub">Tokens/sec · Stock non-root Android 9 · 0 MiB swap</div>
         </div>
         <div class="bar-row">
           <div class="bar-lbl">v1.0 UD-IQ1_S Baseline (k=8, c=0)</div>
@@ -693,23 +751,23 @@
         </div>
         <div class="bar-row">
           <div class="bar-lbl">v2.0 S8-Turbo + LTO (k=6, c=0)</div>
-          <div class="bar-track"><div class="bar-fill v2" style="width: 34.6%;"></div></div>
+          <div class="bar-track"><div class="bar-fill" style="width: 34.6%;"></div></div>
           <div class="bar-val">1.339 t/s</div>
         </div>
         <div class="bar-row">
           <div class="bar-lbl">v3.0 Lossless Exact (k=8, sub=0)</div>
-          <div class="bar-track"><div class="bar-fill v2" style="width: 38.1%;"></div></div>
+          <div class="bar-track"><div class="bar-fill" style="width: 38.1%;"></div></div>
           <div class="bar-val">1.476 t/s</div>
         </div>
         <div class="bar-row">
           <div class="bar-lbl">v3.0 Quality (k=6, c=800, Mali)</div>
-          <div class="bar-track"><div class="bar-fill v3q" style="width: 88.8%;"></div></div>
+          <div class="bar-track"><div class="bar-fill" style="width: 88.8%;"></div></div>
           <div class="bar-val">3.441 t/s</div>
         </div>
-        <div class="bar-row">
-          <div class="bar-lbl"><strong>v3.0 Turbo (k=4, c=800, Mali)</strong></div>
-          <div class="bar-track"><div class="bar-fill v3t" style="width: 100%;"></div></div>
-          <div class="bar-val"><strong>3.874 t/s</strong></div>
+        <div class="bar-row is-peak">
+          <div class="bar-lbl">v3.0 Turbo (k=4, c=800, Mali)</div>
+          <div class="bar-track"><div class="bar-fill peak" style="width: 100%;"></div></div>
+          <div class="bar-val">3.874 t/s</div>
         </div>
       </div>
 
@@ -717,33 +775,33 @@
         <table>
           <thead>
             <tr>
-              <th>Release / Mode</th>
+              <th>Release / mode</th>
               <th class="num">Decode</th>
               <th class="num">Prefill</th>
-              <th class="num">Flash Read</th>
-              <th class="num">Cache Hit</th>
-              <th class="num">--ppl-step</th>
-              <th>Bat &amp; Ball</th>
+              <th class="num">Flash read</th>
+              <th class="num">Cache hit</th>
+              <th class="num">PPL step</th>
+              <th>Bat &amp; ball</th>
             </tr>
           </thead>
           <tbody>
-            <tr class="highlight">
+            <tr class="lead">
               <td><strong>v3.0 Turbo CLI</strong> (<code>k=4, c=800, sub=0.15, 8T, Mali</code>)</td>
               <td class="num"><strong>3.874 t/s</strong></td>
               <td class="num">4.3 t/s</td>
               <td class="num"><strong>5.88 MiB/t</strong></td>
               <td class="num">80.5%</td>
               <td class="num">3.42</td>
-              <td><span class="tag-pass">Pass ($0.05)</span></td>
+              <td><span class="pass">Pass ($0.05)</span></td>
             </tr>
-            <tr class="highlight">
+            <tr class="lead">
               <td><strong>v3.0 Quality CLI</strong> (<code>k=6, c=800, sub=0.15, 8T, Mali</code>)</td>
               <td class="num"><strong>3.441 t/s</strong></td>
               <td class="num">3.4 t/s</td>
               <td class="num">8.71 MiB/t</td>
               <td class="num">74.5%</td>
               <td class="num"><strong>2.62</strong></td>
-              <td><span class="tag-pass">Pass ($0.05)</span></td>
+              <td><span class="pass">Pass ($0.05)</span></td>
             </tr>
             <tr>
               <td>v3.0 Safe-RAM CLI (<code>k=4, c=600, sub=0.15, 8T</code>)</td>
@@ -752,7 +810,7 @@
               <td class="num">9.05 MiB/t</td>
               <td class="num">74.4%</td>
               <td class="num">3.42</td>
-              <td><span class="tag-pass">Pass ($0.05)</span></td>
+              <td><span class="pass">Pass ($0.05)</span></td>
             </tr>
             <tr>
               <td>v3.0 Live Android APK (<code>t=4 M2, c=350, Mali</code>)</td>
@@ -761,7 +819,7 @@
               <td class="num">6.8–16 MiB/t</td>
               <td class="num">72–88%</td>
               <td class="num">2.62</td>
-              <td><span class="tag-pass">Pass ($0.05)</span></td>
+              <td><span class="pass">Pass ($0.05)</span></td>
             </tr>
             <tr>
               <td>v3.0 Lossless Exact (<code>k=8, c=800, sub=0, Mali</code>)</td>
@@ -770,7 +828,7 @@
               <td class="num">77.74 MiB/t</td>
               <td class="num">56.8%</td>
               <td class="num"><strong>2.24</strong></td>
-              <td><span class="tag-pass">Pass ($0.05)</span></td>
+              <td><span class="pass">Pass ($0.05)</span></td>
             </tr>
             <tr>
               <td>v2.0 S8-Turbo + LTO (<code>k=6, c=0, 4T, anon</code>)</td>
@@ -779,7 +837,7 @@
               <td class="num">168.2 MiB/t</td>
               <td class="num">0%</td>
               <td class="num">—</td>
-              <td><span class="tag-pass">Pass ($0.05)</span></td>
+              <td><span class="pass">Pass ($0.05)</span></td>
             </tr>
             <tr>
               <td>v1.0 UD-IQ1_S Baseline (<code>k=8, c=0, 4T, mmap</code>)</td>
@@ -788,30 +846,30 @@
               <td class="num">224.0 MiB/t</td>
               <td class="num">0%</td>
               <td class="num">2.24</td>
-              <td><span class="tag-pass">Pass ($0.05)</span></td>
+              <td><span class="pass">Pass ($0.05)</span></td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h2>6. Speed-of-Light Physics &amp; Dead Ends</h2>
+      <h2>6. Speed-of-light physics and dead ends</h2>
       <p>
-        Every token must read <code>1,002 MiB</code> of CPU dense weights (<code>95.4 ms</code> at <code>10.5 GiB/s</code>) plus <code>273 MiB</code> of <code>output.weight</code> on Mali-G71 (<code>15.3 ms</code> at <code>17.41 GiB/s</code>) — a hard dense-only floor of <strong><code>110.7 ms/tok</code> (<code>9.0 tok/s</code>)</strong> before MoE experts, DeltaNet, attention, or engram reads.
+        Every token must read <code>1,002 MiB</code> of CPU dense weights (<code>95.4 ms</code> at <code>10.5 GiB/s</code>) plus <code>273 MiB</code> of <code>output.weight</code> on Mali-G71 (<code>15.3 ms</code> at <code>17.41 GiB/s</code>) — a dense-only floor of <strong><code>110.7 ms/tok</code> (<code>9.0 tok/s</code>)</strong> before MoE experts, DeltaNet, attention, or engram reads.
       </p>
       <ul>
-        <li><strong>Full-graph Mali-G71 OpenCL + DFlash (<code>v4.x</code>):</strong> We built a complete Mali OpenCL backend (<code>mali_gemm.cl</code> with coalesced <code>arm_dot_acc</code> GEMMs and batched shared-expert IQ kernels) and paired it with a <code>223 MiB</code> <code>DFlash Q4_0</code> drafter (<code>61–73%</code> draft acceptance, <code>2.8–3.05 tok/verify</code> with <code>--chatml</code>). On 4 GB RAM, though, unswappable Mali ION buffers pushed free RAM down to <code>354 MiB</code> (causing driver deadlocks), and lacking CPU <code>--expert-substitute</code> dropped expert hit rates from <code>80%</code> to <code>12%</code> (<code>142 MiB/tok</code> UFS reads → <code>0.81–1.15 tok/s</code>). Hybrid CPU + Mali output-head won cleanly.</li>
+        <li><strong>Full-graph Mali-G71 OpenCL + DFlash (<code>v4.x</code>):</strong> We built a full Mali OpenCL backend (<code>mali_gemm.cl</code> with coalesced <code>arm_dot_acc</code> GEMMs and batched shared-expert IQ kernels) paired with a <code>223 MiB</code> <code>DFlash Q4_0</code> drafter (<code>61–73%</code> draft acceptance, <code>2.8–3.05 tok/verify</code> under <code>--chatml</code>). On 4 GB RAM, however, unswappable Mali ION allocations left only <code>354 MiB</code> free (triggering driver deadlocks), and lacking CPU <code>--expert-substitute</code> dropped GPU expert hit rates from <code>80%</code> to <code>12%</code> (<code>142 MiB/tok</code> UFS reads, <code>0.81–1.15 tok/s</code>). The CPU + Mali hybrid engine won cleanly.</li>
         <li><strong><code>Q2_K</code> dense weights:</strong> Saved <code>330 MiB</code> of RAM, but degraded <code>--ppl-step</code> from <code>2.62</code> to <code>4.75</code> and failed the bat-and-ball test (<code>$0.10</code>).</li>
-        <li><strong><code>clImportMemoryARM</code> zero-copy import:</strong> Ran at only <code>1.14 GiB/s</code> on Exynos 8895 (<code>15×</code> slower than <code>CL_MEM_ALLOC_HOST_PTR</code>).</li>
-        <li><strong>Live Android APK traps:</strong> Running <code>-t 8</code> inside <code>bmoe-server</code> caused <code>344,363</code> non-voluntary preemptions on <code>cpu0</code> against WebView and SurfaceFlinger (<code>3.6 s/tok</code> stalls). Pinning the server to <code>-t 4</code> (Exynos M2 <code>cpu4..7</code>) + 2 A53 I/O threads with <code>--cache-mb 350</code> fixed both preemption livelock (<code>5.4×</code> rescue) and <code>lmkd</code> kills.</li>
+        <li><strong><code>clImportMemoryARM</code> zero-copy import:</strong> Measured only <code>1.14 GiB/s</code> on Exynos 8895 (<code>15×</code> slower than <code>CL_MEM_ALLOC_HOST_PTR</code>).</li>
+        <li><strong>Live Android APK contention:</strong> Running <code>-t 8</code> inside <code>bmoe-server</code> caused <code>344,363</code> non-voluntary preemptions on <code>cpu0</code> against WebView and SurfaceFlinger (<code>3.6 s/tok</code> stalls). Pinning the server to <code>-t 4</code> (Exynos M2 <code>cpu4..7</code>) plus 2 A53 I/O threads with <code>--cache-mb 350</code> fixed both preemption livelock (<code>5.4×</code> speedup) and <code>lmkd</code> kills.</li>
       </ul>
 
-      <div class="callout">
-        <strong>Thermal note:</strong> Above <code>~37°C</code> battery temperature, Samsung's thermal daemon drops Exynos M2 from <code>2.31 GHz</code> to <code>1.17–1.47 GHz</code>. Start live demos or benchmarks with a cool phone (<code>&lt;= 34°C</code>) for peak speed.
+      <div class="note">
+        <strong>Thermal note:</strong> Above <code>~37°C</code> battery temperature, Samsung's thermal daemon lowers Exynos M2 from <code>2.31 GHz</code> to <code>1.17–1.47 GHz</code>. Start live demos or benchmarks with a cool device (<code>&lt;= 34°C</code>) for peak throughput.
       </div>
 
-      <h2>7. Reproduce It Yourself</h2>
+      <h2>7. Reproduce on your own Galaxy S8</h2>
       <p>
-        Clone the repo with USB debugging enabled on your Galaxy S8. Pre-converted shard 1 weights and the optional <code>DFlash Q4_0</code> drafter are hosted on Hugging Face at <a href="https://huggingface.co/saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF"><code>saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF</code></a> (pair with shard 2 from <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"><code>unsloth/Qwen4-35B-A3B-GGUF</code></a>).
+        Clone the repository with USB debugging enabled. Pre-converted shard 1 weights and the optional <code>DFlash Q4_0</code> drafter are hosted at <a href="https://huggingface.co/saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF"><code>saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF</code></a> (pair with shard 2 from <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"><code>unsloth/Qwen4-35B-A3B-GGUF</code></a>).
       </p>
 
 <pre><code>git clone https://github.com/saim-x/qwen4-35b-a3b-s8.git
@@ -826,7 +884,7 @@ python .\scripts\make-s8-turbo-gguf.py
 
   <footer>
     <span>Built by <a href="https://github.com/saim-x">Muhammad Saim</a> · Apache-2.0</span>
-    <span><a href="https://github.com/saim-x/qwen4-35b-a3b-s8">GitHub</a> · <a href="https://huggingface.co/saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF">Hugging Face</a> · <a href="../docs/RECON.md">Hardware Recon</a></span>
+    <span><a href="https://github.com/saim-x/qwen4-35b-a3b-s8">GitHub</a> · <a href="https://huggingface.co/saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF">Hugging Face</a> · <a href="../docs/RECON.md">Hardware recon</a></span>
   </footer>
 </body>
 </html>
