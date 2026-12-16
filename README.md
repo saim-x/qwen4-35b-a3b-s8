@@ -9,7 +9,7 @@ This repository runs Alibaba's **Qwen4-35B-A3B** (35B Mixture-of-Experts plus it
 No cloud calls and no root. Recorded live demos complete at **2.11 tok/s** in the native Android app and **2.325 tok/s** in the CLI, while cool headless CLI runs peak at **3.874 tok/s** in 4-expert Turbo mode (**3.441 tok/s** in 6-expert Quality mode, **1.476 tok/s** with full 8-expert routing) with **0.000 MiB process `VmSwap`**.
 
 - **Hosted engineering write-up:** [saim-x.github.io/qwen4-35b-a3b-s8/blog/](https://saim-x.github.io/qwen4-35b-a3b-s8/blog/) (Markdown copy in [blog/post.md](blog/post.md))
-- **Hardware recon & full benchmark logs:** [docs/RECON.md](docs/RECON.md) and [benchmarks/s8-v3-raw-logs.txt](benchmarks/s8-v3-raw-logs.txt)
+- **Hardware recon & full benchmark logs:** [docs/RECON.md](docs/RECON.md), [benchmarks/s8-v3-raw-logs.txt](benchmarks/s8-v3-raw-logs.txt), and [benchmarks/s8-v3-per-token.csv](benchmarks/s8-v3-per-token.csv)
 - **Quantized weights:** [`saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF`](https://huggingface.co/saimcodes/Qwen4-35B-A3B-S8-Turbo-GGUF) (paired with shard 2 from [`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) @ `3260a77`)
 
 ---
@@ -45,14 +45,14 @@ A retail Galaxy S8 exposes **3.59 GiB** of physical RAM, and Android 9 uses roug
 
 ## Measured Benchmarks (`SM-G950F`, Stock Android 9)
 
-All figures below were measured on retail `SM-G950F` (`G950FXXUCDZEE`, UFS 2.1, non-root). **Note on swap:** `Proc VmSwap` is the inference process's own `/proc/self/status` `VmSwap` sampled at `session-ready` (`0.000 MiB`); Android's OS-wide background zRAM stays around `~350–385 MiB` on a stock 4 GB phone and is reported separately as `Sys zRAM` in the app. **Note on quality:** `--ppl-step` over a 113-token sample and the `$1.10` bat-and-ball check are fast smoke tests, not full evaluation suites; `--expert-substitute 0.15` is a lossy, cache-state-dependent routing policy.
+All figures below were measured on retail `SM-G950F` (`G950FXXUCDZEE`, UFS 2.1, non-root). **Note on swap:** `Proc VmSwap` is `bmoe-cli`'s own `/proc/self/status` `VmSwap` (verified `0.000 MiB` min/max across all 64 decode tokens at full `800 MiB` cache in [benchmarks/s8-v3-per-token.csv](benchmarks/s8-v3-per-token.csv)); Android's OS-wide background zRAM stays around `~365–466 MiB` on a stock 4 GB phone and is reported separately as `Sys zRAM` in the app. **Note on quality:** `--ppl-step` over a 113-token sample and the `$1.10` bat-and-ball check are fast smoke tests, not full evaluation suites; `--expert-substitute 0.15` is a lossy, cache-state-dependent routing policy.
 
 | Release / Mode | Decode | Prefill | Expert Stream Read | Overall Cache Hit | Proc `VmSwap` | `--ppl-step` (113 tok) | Bat & Ball (`$0.05`) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
 | **`v3.0` Turbo CLI (`k=4, c=800, sub=0.15, 8T, Mali`)** | **`3.874 tok/s`** | `4.3 tok/s` | **`5.88 MiB/tok`** | `80.5%` | `0 MiB` | `3.42` | Pass |
 | **`v3.0` Quality CLI (`k=6, c=800, sub=0.15, 8T, Mali`)** | **`3.441 tok/s`** | `3.4 tok/s` | `8.71 MiB/tok` | `74.5%` | `0 MiB` | **`2.62`** | Pass |
 | `v3.0` Safe-RAM CLI (`k=6 / k=4, c=600, sub=0.15, 8T`) | `3.172 / 3.553 tok/s` | `3.4 / 4.2 tok/s` | `14.6 / 9.05 MiB/tok` | `74.4%` | `0 MiB` | `2.62 / 3.42` | Pass |
-| `v3.0` Live Android App (`t=4 M2, c=350, k=4/6, Mali`) | `2.11–3.0 tok/s` | `3.8 tok/s` | `6.8–16 MiB/tok` | `72–88%` | `0 MiB` | `2.62` | Pass |
+| `v3.0` Live Android App (`t=4 M2, c=350, k=4/6, Mali`) | `2.11–3.0 tok/s` | `3.8 tok/s` | `6.8–16 MiB/tok` | `72–88%` | `—` | `2.62` | Pass |
 | `v3.0` Full Routing on `S8-Turbo` (`k=8, c=800, sub=0, Mali`) | `1.476 tok/s` | `2.9 tok/s` | `77.74 MiB/tok` | `56.8%` | `0 MiB` | **`2.24`** | Pass |
 | `v2.0` `S8-Turbo` + LTO (`k=6, c=0, 4T, anon`) | `1.339 tok/s` | `3.7 tok/s` | `168.2 MiB/tok` | `0%` | `0 MiB` | — | Pass |
 | `v1.0` `UD-IQ1_S` Baseline (`k=8, c=0, 4T, mmap`) | `1.052 tok/s` | `2.1 tok/s` | `224.0 MiB/tok` | `0%` | `0 MiB` | `2.24` | Pass |
