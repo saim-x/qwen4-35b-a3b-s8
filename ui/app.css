@@ -145,15 +145,16 @@ body {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex-shrink: 0;
+}
+.topbar-actions > * + * {
+  margin-left: 8px;
 }
 
 /* Quiet Signature Status Indicator (Dot + Text, No Pill Box) */
 .status-indicator {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   padding: 0 4px;
   font-size: 12px;
   font-weight: 400;
@@ -166,6 +167,7 @@ body {
   height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
+  margin-right: 6px;
   background: var(--text-muted);
 }
 
@@ -235,17 +237,11 @@ button, [role="button"] {
   transform: scale(0.97);
 }
 
-.icon-btn:focus-visible,
-.dock-btn:focus-visible,
-.prompt-card:focus-visible,
-.send-btn:focus-visible,
-.telemetry-strip:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.icon-btn:focus:not(:focus-visible),
-.telemetry-strip:focus:not(:focus-visible) {
+.icon-btn:focus,
+.dock-btn:focus,
+.prompt-card:focus,
+.send-btn:focus,
+.telemetry-strip:focus {
   outline: none;
 }
 
@@ -330,7 +326,7 @@ button, [role="button"] {
 
 .metric-value {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--text-primary);
   white-space: nowrap;
@@ -359,7 +355,7 @@ button, [role="button"] {
   background: var(--bg-outer);
   border-bottom: 1px solid var(--border-hairline);
   padding: 12px 16px;
-  max-height: 54vh;
+  max-height: 62vh;
   overflow-y: auto;
   overscroll-behavior: contain;
   flex-shrink: 0;
@@ -372,7 +368,7 @@ button, [role="button"] {
 .xray-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: 8px;
   max-width: 800px;
   margin: 0 auto;
 }
@@ -381,7 +377,7 @@ button, [role="button"] {
   background: var(--bg-card);
   border: 1px solid var(--border-hairline);
   border-radius: var(--r-card);
-  padding: 12px 16px;
+  padding: 10px 14px;
 }
 
 .xray-card-head {
@@ -411,7 +407,7 @@ button, [role="button"] {
 .sparkline {
   display: block;
   width: 100%;
-  height: 56px;
+  height: 46px;
   border-radius: var(--r-control);
   background: var(--bg-canvas);
   border: 1px solid var(--border-subtle);
@@ -478,7 +474,6 @@ button, [role="button"] {
 .legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
 }
 
 .dot {
@@ -487,6 +482,7 @@ button, [role="button"] {
   height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
+  margin-right: 6px;
 }
 
 .dot-accent { background: var(--accent); }
@@ -666,7 +662,6 @@ button, [role="button"] {
 .msg-author {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 500;
@@ -679,6 +674,7 @@ button, [role="button"] {
   justify-content: center;
   width: 24px;
   height: 24px;
+  margin-right: 8px;
   border-radius: var(--r-tag);
   background: var(--bg-raised);
   border: 1px solid var(--border-control);
@@ -897,13 +893,15 @@ button, [role="button"] {
 .composer-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+}
+.composer-controls > * + *,
+.composer-right > * + * {
+  margin-left: 8px;
 }
 
 .dock-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   height: 28px;
   padding: 0 10px;
   border-radius: var(--r-control);
@@ -920,6 +918,7 @@ button, [role="button"] {
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  margin-right: 6px;
   background: var(--text-muted);
 }
 
